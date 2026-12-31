@@ -161,3 +161,7 @@ Cabin 353 is an imagined passenger room. Its furnishings and the Sunday in Bolog
 The four radio stations are fictional. Radio Musica uses the ship's original dance recordings. Radio Notte plays *L’ultima luce*, a new solo piano recording made for this project with OpenAI Sound. The background dining-room ambience was also made with OpenAI Sound. Radio Bologna and Radio Bordo display the script in the selected language and request Italian narration from the device where supported.
 
 The walking routes use the game's reconstructed decks. The passing ship, wildlife, ocean light, atmospheric effects, tugboats and ferry traffic are scenic interpretations. The arrival sequence compresses time and distance for viewing from the ship. The layout and timing of New York Harbor are approximate.
+
+## Life aboard
+
+The fifty named travellers and crew, the schedule, dialogue and dances are fictional. Their articulated figures, clothes, instruments and other props are original procedural models. The eight programme views use the existing ship and clock. Conversations draw on the illustrated Sunday in Bologna album, with optional Italian speech provided by the listener’s device. The ballroom uses the project's original music library.

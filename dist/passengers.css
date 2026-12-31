@@ -1,0 +1,78 @@
+/* The programme is a shortcut into free walking. Keep it visually
+   subordinate to the two large entry choices on the poster. */
+#companyChoice{display:flex;flex-wrap:wrap;gap:.5em;justify-content:center;margin-top:.18em}
+#companyChoice :is(select,button),#peopleSetting,#programmeDensity{
+  background:#0b2b3eee;color:#ffe9c3;border:1px solid #cdb783a1;
+  min-height:47px;padding:9px 11px;border-radius:6px;font:550 1rem/1.25 system-ui;
+  margin:0;letter-spacing:0;text-transform:none;width:auto;min-width:0;max-width:100%;
+}
+#companyChoice #passengerCount{flex:1 1 134px;width:100%}
+#companyChoice #dailyProgramme{flex:1 1 166px}
+#companyChoice :is(select,button):hover,#peopleSetting:hover,#programmeDensity:hover{background:#1f4b5e}
+#companyChoice :focus-visible,#companyPanel :focus-visible{outline:3px solid #fff1ba;outline-offset:2px}
+#companySettings{margin:1em 0;border-block:1px solid #f8dbab52;padding:1.1em 0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#peopleLabel{flex:1 1 190px;font:600 1.03rem/1.4 system-ui}
+#peopleSetting{flex:1 1 148px}
+#companySettings p,#programmeInfo,#companyPanel .programmeNote{font:400 1.02rem/1.4 system-ui;color:#d2e7e8;margin:0}
+#companySettings p{flex-basis:100%}
+#specialPlaces #guideCompany{flex-basis:100%;background:#184052;border-color:#e6cea1;color:#ffebc7}
+#specialPlaces #guideCompany:hover{background:#235567}
+#companyPanel{margin:14px 0 23px}
+.programmeLevel{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:15px}
+#programmeInfo{flex:1 1 230px}
+.programmeList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,277px),1fr));gap:4px;background:#123c4c}
+#companyPanel .moment{
+  display:flex;align-items:center;gap:14px;margin:0;min-height:63px;
+  border:none;border-radius:2px;background:#fdeed6;color:#153643;
+  padding:11px 17px;text-align:left;line-height:1.2;
+}
+#companyPanel .moment:hover,#companyPanel .moment:focus-visible{background:#ffdda1}
+#companyPanel .moment:after{content:"";transform:rotate(45deg);width:8px;height:8px;border-top:2px solid;border-right:2px solid;flex:none;margin-left:auto}
+#companyPanel .moment[data-hour="22"]{color:#fff0ce;background:#854130}
+#companyPanel .moment[data-hour="22"]:hover{background:#aa4d34}
+.programmeTime{font:650 1.08rem/1.4 system-ui;font-variant-numeric:tabular-nums;letter-spacing:.015em;border-right:1px solid #ac8257;padding-right:12px}
+.momentName{font:600 1.07rem/1.3 Georgia,serif}
+#companyPanel .programmeNote{margin-top:15px}
+.encounter{background:#fff0d8;box-shadow:inset 0 0 0 4px #fff0d8,inset 0 0 0 5px #bd9864;padding:clamp(20px,4vw,33px);border-radius:3px;color:#1a3740;overflow:hidden}
+.encounter blockquote{font:500 clamp(1.38rem,3vw,1.76rem)/1.4 Georgia,serif;margin:0}
+#companyPanel .encounter p{font:450 1.12rem/1.5 system-ui;color:#344e50;margin:16px 0 0}
+.encounter .cv-plate{float:left;width:min(37%,175px);margin:3px 22px 8px 0;transform:rotate(-2deg)}
+.encounterOptions{display:flex;gap:10px;margin-top:19px;flex-wrap:wrap}
+.encounterOptions button{font:550 1.1rem/1.4 system-ui;flex:1 1 160px;min-height:54px}
+#companyPanel .reply{background:#f3d6a1;color:#123440}
+#companyPanel .reply:hover{background:#ffeac3}
+#companyPanel [role=status]:empty{display:none}
+.espresso{position:relative;float:left;margin-right:20px;width:94px;height:94px;
+  background:radial-gradient(circle,#502b16 24%,#b57336 29%,#fffff5 30% 34%,#9e784a 35%,#e0cfab 37%,#fffef0 61%,#a38241 62%,#faf9dd 64%,transparent 65%);
+  filter:drop-shadow(1px 4px 3px #50230933)}
+.espresso:after{content:'';position:absolute;left:74%;top:44%;width:13%;height:12%;border:3px solid white;border-radius:0 9px 9px 0;box-shadow:1px 1px 2px #0005}
+@media(max-width:520px){
+  #companyChoice #passengerCount{flex-basis:120px;padding-left:6px}
+  #companyChoice #dailyProgramme{flex-basis:145px;padding-inline:6px}
+  #companyChoice :is(select,button){font-size:.95rem}
+  #programmeDensity{width:100%}
+  .encounter .cv-plate{float:none;width:min(70%,180px);margin:0 auto 20px}
+  #companyPanel .moment{min-height:55px;gap:10px;padding:10px 13px}
+}
+@media(max-height:730px) and (min-width:760px){
+  #welcome .welcome-content{padding-block:26px 44px}
+  #welcome #title{font-size:clamp(50px,11vh,80px);margin:12px auto}
+  #welcome .mode-list{margin-top:15px;gap:9px}
+}
+
+
+#overlay[data-company=programme] #panel{width:min(840px,100%)}
+.programmeList .moment svg{width:31px;flex:none;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round}
+#overlay:is([data-company=right],[data-company=left]){background:transparent;backdrop-filter:none;align-items:end}
+#overlay[data-company=right]{justify-items:end}
+#overlay[data-company=left]{justify-items:start}
+#overlay:is([data-company=right],[data-company=left]) #panel{width:min(485px,44vw);padding:21px;background:linear-gradient(165deg,#113b49fa,#092a3bf7)}
+#overlay:is([data-company=right],[data-company=left]) .panel-head{margin-bottom:10px}
+@media(max-aspect-ratio:1/1),(max-width:650px){
+  #overlay:is([data-company=right],[data-company=left]) #panel{width:100%;max-height:65dvh;padding:16px}
+}
+@media(max-width:425px){
+  .programmeList .moment svg{width:24px}
+  .programmeTime{font-size:.99rem;padding-right:8px}
+  .momentName{font-size:1.02rem}
+}

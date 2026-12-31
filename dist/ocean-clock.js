@@ -63,7 +63,7 @@ export function installClock(refresh){
   for(const b of document.querySelectorAll('[data-phase]'))b.addEventListener('click',clear);
   $('timeRunning').addEventListener('change',update);
   selectMode('walk');
-  return {selectMode,get hour(){return hour},get weather(){return weather},update,clear,save,
+  return {set,selectMode,get hour(){return hour},get weather(){return weather},update,clear,save,
     advance(seconds,minutes){hour=(hour+seconds*24/(60*minutes))%24;return phaseAt(hour)}};
 }
 

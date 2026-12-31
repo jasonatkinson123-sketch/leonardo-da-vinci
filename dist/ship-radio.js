@@ -92,9 +92,11 @@ export function createRadio(audio,foley){
       source.onended=()=>{if(ticket===serial)tune(n,i+1)};
     }catch{if(ticket===serial){msg=L('Recording unavailable. Select the station to retry.','Brano non disponibile. Scegli di nuovo la stazione.');onChange()}}
   }
-  function update(zone,enabled){
+  function update(zone,enabled,band=false,quiet=false){
     const inRoom=enabled&&station<0&&!audio.muted&&$('shipEffects').checked&&audio.master;
-    const key=!inRoom?null:['dining','cabindining','touristdining','firstbar','cabinbar','foyer'].includes(zone?.id)?'sala':
+    const key=!inRoom?null:
+      band&&zone?.id==='ballroom'&&!$('danceMusic').checked?'valzer':
+      !quiet&&['dining','cabindining','touristdining','firstbar','cabinbar','foyer'].includes(zone?.id)?'sala':
       !$('danceMusic').checked&&['ballroom','cabinsaloon'].includes(zone?.id)?'notte':null;
     if(key===lastRoom)return;
     lastRoom=key;const serial=++roomToken;
@@ -105,7 +107,7 @@ export function createRadio(audio,foley){
     if(!key)return;
     file(key).then(buf=>{
       if(serial!==roomToken)return;
-      [ambient,ambientLevel]=circuit(buf,key==='sala'?.29:.16,true);ambient.loop=true;
+      [ambient,ambientLevel]=circuit(buf,key==='sala'?.29:key==='valzer'?.54:.16,key!=='valzer');ambient.loop=true;
     }).catch(()=>{});
   }
   function listen(i){

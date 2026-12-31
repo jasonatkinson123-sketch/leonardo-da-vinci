@@ -1,8 +1,11 @@
+import {createCompany,shipHour} from './company.js';
+import {installEncounters} from './on-deck.js';
+let company,encounters;
 import {cabin,insideCabin,cabinStart} from './cabin.js';
-import {createRadio} from './ship-radio.js';
+import {createRadio} from './ship-radio.js?v=company1';
 import {createStroll} from './stroll.js';
 import {crossingsAudio} from './crossing-sound.js?v=vita1';
-import {installClock,phaseAt,clockText} from './ocean-clock.js?v=walk1';
+import {installClock,phaseAt,clockText} from './ocean-clock.js?v=company1';
 import {createCrossingSea} from './crossing-sea.js?v=vita1';
 import {createCrossing} from './crossing.js?v=vita1';
 import {italian,t,switchLanguage,initLocale,localizedShip} from './locale.js';
@@ -138,7 +141,8 @@ function updateAudio(dt) {
   crossing?.rain(crossingSea?.rain||0);
   const zone=(views?.zone&&ship.zones.find(z=>z.id===views.zone))||findZone();
   foley?.update(dt,zone,phase,overlayOpen||speaking);
-  radio?.update(zone,mode==='walk'&&!speaking);
+  const hour=shipHour(clock.hour,phase);
+  radio?.update(zone,mode==='walk'&&!speaking,company.density>0&&hour>=20.75&&hour<23.95,!company.density);
   const sound=zone?.sound||lastSound;
   lastSound=sound;
   audio.update(dt,{sound,outside:sound==='deck'?1:sound==='pool'?.92:sound==='lounge'?.13:sound==='cabin'?.07:0});
@@ -168,6 +172,8 @@ function canDraw(now,urgent){
     const gl=renderer.getContext();
     if(gl.clientWaitSync(drawFence,0,0)===gl.TIMEOUT_EXPIRED)return false;
     gl.deleteSync(drawFence);drawFence=null;
+    // Give very slow software rasterizers room to service taps between
+    // frames. Real camera input and new scenes bypass this idle throttle.
     nextIdleFrame=now+Math.min(800,Math.max(0,now-lastRender-180));
   }
   return urgent||now>=nextIdleFrame;
@@ -196,6 +202,7 @@ function resize(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHei
 function clearMovement(){keys.clear();stick.x=stick.y=0;velocity.set(0,0);look=null;activeStick=null;$('stick').style.transform='';}
 
 function closePanel(){
+  encounters?.close();
   suite?.close();
   $('hud').inert=false;$('welcome').inert=false;$('world').inert=false;
   titleNeedsRender=true;
@@ -207,12 +214,13 @@ function closePanel(){
 }
 
 function openPanel(which='settings',factId=null){
+  encounters?.close();
   endStroll();suite?.close();views?.stop();foley?.cancel();
   if(!overlayOpen)previousFocus=document.activeElement;
   $('hud').inert=true;$('welcome').inert=true;$('world').inert=true;
   if(document.pointerLockElement)document.exitPointerLock();
   clearMovement();overlayOpen=true;$('overlay').hidden=false;
-  for(const id of ['settings','guide','stories','journey','about','suite'])$(id+'Panel').hidden=id!==which;
+  for(const id of ['settings','guide','stories','journey','about','suite','company'])$(id+'Panel').hidden=id!==which;
   $('panel').classList.toggle('stories-open',which==='stories');
   $('panel').classList.toggle('journey-open',which==='journey');
   $('panelTitle').textContent=which==='settings'?'Time & sound':which==='guide'?'Around the ship':which==='stories'?'Stories & menus':which==='journey'?'My voyage':'Leonardo da Vinci';
@@ -444,6 +452,10 @@ function wireControls(){
     if(!started||overlayOpen||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
     if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(e.code)&&!e.target.closest('button,a,summary,[role="button"]')){e.preventDefault();keys.add(e.code);}
     if(e.repeat)return;
+    if(e.code==='Enter'&&e.target===$('world')&&mode==='walk'&&!views.active&&!stroll&&!hiddenControls&&!pendingTeleport){
+      const person=company.pick(innerWidth/2,innerHeight/2,true);
+      if(person){e.preventDefault();encounters.meet(person)}
+    }
     if(e.code==='KeyM'){e.preventDefault();openPanel('guide');}
     if(e.code==='KeyN'){e.preventDefault();openPanel('stories');}
     if(e.code==='KeyJ'&&mode==='quiz'){e.preventDefault();journey.open();}
@@ -477,6 +489,11 @@ function wireControls(){
     look=null;
     if(!tap||views.active||overlayOpen||hiddenControls||pendingTeleport)return;
     if(mode==='walk'&&insideCabin(player)){suite.pick(e.clientX,e.clientY);return}
+    if(mode==='walk'){
+      const person=company.pick(e.clientX,e.clientY);
+      if(person)encounters.meet(person,e.clientX);
+      return;
+    }
     if(!journey.getState().active)return;
     const target=JOURNEY_STOPS[journey.getState().stopIndex].anchor;
     const p=new THREE.Vector3(target.x,target.y+1.1,target.z).project(camera);
@@ -511,6 +528,7 @@ function frame(now){
       sea.update(elapsed,opts.phase,camera,low);
       crossingSea.update({dt:titleNeedsRender&&!crossing.moving?0:Math.min(.3,(now-lastRender)/1000),elapsed,camera,low,...opts});
       seaSounds();crossing.aim();ship.update?.(dt,elapsed,sea.night,camera,low);
+      company.update(elapsed,shipHour(opts.clock,opts.phase),low,true);
       drawScene();
     }
     hudTimer+=wallDt;
@@ -546,13 +564,14 @@ function frame(now){
   // frames. Camera motion still requests the next available frame.
   const cpuMotion=(stroll&&!strollPaused)||keys.size||look||stick.x||stick.y||velocity.lengthSq()>.001;
   const renderInterval=1000/(quality==='high'?40:software?(cpuMotion?10:3):low?24:30);
-  if((((!overlayOpen||suite.atWindow)&&now-lastRender>=renderInterval)||titleNeedsRender)&&canDraw(now,titleNeedsRender||cpuMotion)){
+  if(!pendingTeleport&&(((!overlayOpen||suite.atWindow)&&now-lastRender>=renderInterval)||titleNeedsRender)&&canDraw(now,titleNeedsRender||cpuMotion)){
     if(!suite.draw()&&!views.draw()){
       camera.position.copy(player);camera.position.y+=1.68;camera.rotation.set(pitch,yaw,0,'YXZ');
     }
     sea.update(elapsed,phase,camera,low);
     crossingSea.update({dt:overlayOpen&&!suite.atWindow?0:Math.min(.3,(now-lastRender)/1000),elapsed,phase,camera,low,clock:clock.hour,weather:clock.weather,arrival:inPort?1:null,focus:null});
     seaSounds();ship.update?.(dt,elapsed,sea.night,camera,low);
+    company.update(elapsed,shipHour(clock.hour,phase),low,!!stroll||views.active);
     const before=performance.now();drawScene();
     if(!overlayOpen&&quality==='auto'){
       const cost=Math.max(lastRender-before,wallDt*1000);renderAverage=renderSamples?renderAverage*.94+cost*.06:cost;renderSamples++;
@@ -625,6 +644,14 @@ async function init(){
   portExit.id='tr-port-exit';$('guideOptions').before(portExit);
   $('tr-onboard').onclick=()=>{if(inPort)begin()};
   portExit.onclick=()=>{closePanel();$('tr-onboard').click()};
+  company=createCompany(scene,camera,ship);
+  encounters=installEncounters({company,openPanel,radio,foley,audio,redraw:()=>{titleNeedsRender=true},
+    visit:(hour,spot)=>{
+      if(pendingTeleport||!spot)return;
+      if(!started){closePanel();begin('walk',true)}
+      clock.set(hour);
+      moveTo(spot,true,()=>{company.reset(elapsed);titleNeedsRender=true});
+    }});
   makeGuide();wireControls();ready=true;
   $('begin').disabled=$('showActivities').disabled=false;journey.ready();
   refreshLocation();syncSettings();requestAnimationFrame(frame);

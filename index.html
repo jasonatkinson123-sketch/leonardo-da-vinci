@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./life.css">
   <link rel="stylesheet" href="./diversions.css">
   <link rel="stylesheet" href="./cabina.css">
+  <link rel="stylesheet" href="./passengers.css?v=company1">
 </head>
 <body>
   <canvas id="world" aria-label="First-person view aboard Leonardo da Vinci" tabindex="0"></canvas>
@@ -26,7 +27,7 @@
       <div class="line-mark" aria-hidden="true"><span></span><svg viewBox="0 0 64 40"><path d="M7 25h50l-8 11H17zM20 14h28v11H20zM28 4h11v10H28z"/></svg><span></span></div>
       <p class="eyebrow">Italian Line · On the open Atlantic</p>
       <h1 id="title">Leonardo<br><em>da Vinci</em></h1>
-      <p class="welcome-copy">An ocean to yourself.</p>
+      <p class="welcome-copy" id="oceanWelcome" data-no-translate>The Atlantic at your own pace.</p>
       <div id="modeChoice" class="mode-list" data-no-translate>
         <button id="begin" class="mode-card" disabled>
           <svg aria-hidden="true" viewBox="0 0 36 36"><circle cx="18" cy="13" r="7"/><path d="M3 21q4-3 8 0t7 0 7 0 8 0M3 27q4-3 8 0t7 0 7 0 8 0M18 1v2M6 5l3 3m21-3-3 3M3 14h4m22 0h4"/></svg>
@@ -36,6 +37,10 @@
           <svg aria-hidden="true" viewBox="0 0 36 36"><path d="M3 8h30v7a3 3 0 0 0 0 6v7H3v-7a3 3 0 0 0 0-6Z M12 8v3m0 4v2m0 4v2m0 4v1m5-13h10m-10 6h7"/></svg>
           <span><strong id="activitiesTitle">Activities &amp; games</strong><small id="activitiesHint">Guided crossing, quiz and photos</small></span>
         </button>
+        <div id="companyChoice">
+          <select id="passengerCount" disabled></select>
+          <button id="dailyProgramme" disabled></button>
+        </div>
       </div>
       <div id="activityChoice" class="mode-list" hidden>
         <button id="backHome" data-no-translate>← Main menu</button>
@@ -86,6 +91,11 @@
         <label class="range-label" for="timeSlider">The Atlantic sky <output id="timeOutput">Afternoon</output></label>
         <input id="timeSlider" type="range" min="0" max="1000" value="90">
         <div class="time-choices"><button data-phase="0.09">Daylight</button><button data-phase="0.55">Sunset</button><button data-phase="0.98">Moonlight</button></div>
+        <div id="companySettings" data-no-translate>
+          <label for="peopleSetting" id="peopleLabel"></label>
+          <select id="peopleSetting"></select>
+          <p id="peopleHint"></p>
+        </div>
         <div id="oceanClock" data-no-translate></div>
         <div class="setting-row"><label for="timeRunning">Let the light change</label><input id="timeRunning" type="checkbox" role="switch" checked></div>
         <div class="setting-row"><label for="journeyLength">Afternoon to night</label><select id="journeyLength"><option value="8">8 minutes</option><option value="24" selected>24 minutes</option><option value="60">One hour</option></select></div>
@@ -115,10 +125,11 @@
         <div class="panel-actions"><button id="fullscreenButton">Full screen</button><button id="hideControlsButton">Hide controls</button><button id="returnWelcome">Title screen</button></div>
         <p class="note">Your location and preferences are saved on this device. The camera stays steady while you walk.</p>
       </div>
+      <div id="companyPanel" data-no-translate hidden></div>
       <div id="suitePanel" data-no-translate hidden></div>
       <div id="guidePanel" hidden>
         <p class="panel-intro">Seven decks to wander. Follow the stairs, or choose a place to begin.</p>
-        <div id="specialPlaces" data-no-translate><button id="guideStroll"></button><button id="guideSuite"></button></div>
+        <div id="specialPlaces" data-no-translate><button id="guideStroll"></button><button id="guideSuite"></button><button id="guideCompany"></button></div>
         <div id="guideOptions"><button id="restartWalk" data-no-translate></button><button id="storiesButton" title="Ship stories & menus (N)" aria-label="Ship stories and menus">Stories &amp; menus</button></div><div id="deckMap" aria-label="Schematic ship deck guide"></div>
         <details id="viewTour"><summary id="seatTitle"></summary><div id="seatList"></div></details><div id="destinationList"></div>
         <p class="note">Bow is forward; the three pool terraces step down toward the stern. Room names appear as you enter. The diagram shows the deck order, not exact proportions.</p>
@@ -138,7 +149,7 @@
         <div class="journey-footer"><button id="journeyPause" data-no-translate></button><p>Your place is saved. Come back whenever you like.</p></div>
       </div>
       <div id="aboutPanel" hidden>
-        <p class="panel-intro">An empty ship, a wide horizon, and time to look around.</p>
+        <p class="panel-intro" id="oceanAbout" data-no-translate>A wide horizon and time to look around.</p>
         <p>This walkthrough takes its visual direction from <em>Leonardo da Vinci</em> in her early Italian Line years: the dark hull, white decks, broad funnel, warm modern interiors, and quiet ocean promenades.</p>
         <p>The deck order and broad room arrangement follow an original Italian Line passenger plan dated October 1959: forward theatre and separate first- and cabin-class public rooms on the Promenade, dining rooms below, and three stepped pool terraces aft.</p>
         <p>This is a simplified, walkable interpretation of that plan. Room proportions, stairs, selected cabins, furniture, and fittings remain approximate. The lower accommodation and service decks are not modeled. The brochure predates service; it does not establish every detail of the ship as she later sailed.</p>
@@ -163,6 +174,6 @@
     <div id="tr-deck" hidden></div>
   </section>
   <section id="error" hidden role="alert"><h2>A little trouble coming aboard</h2><p id="errorMessage"></p><button onclick="location.reload()">Try again</button></section>
-  <script type="module" src="./main.js?v=vita1"></script>
+  <script type="module" src="./main.js?v=company1"></script>
 </body>
 </html>
