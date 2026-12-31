@@ -61,8 +61,26 @@ const skyFragment = `
     sky += vec3(0.30,0.055,0.012)*broadGlow*exp(-h*3.5)*(1.0-uNight);
     sky += uSunColor * pow(sunDot,44.0) * 0.13*uSunVisible;
     sky += uSunColor * pow(sunDot,280.0) * 0.20*uSunVisible;
-    float sun = smoothstep(0.99979,0.99988,sunDot) * uSunVisible;
-    sky = mix(sky,vec3(1.0,0.91,0.67),sun);
+    float horizonSun=uSunset*(1.-smoothstep(.02,.45,uSunDir.y));
+    float sun = smoothstep(0.99979-.00028*horizonSun,0.99988-.00025*horizonSun,sunDot) * uSunVisible;
+    sky+=vec3(.21,.082,.023)*pow(sunDot,95.)*uSunVisible;
+    sky = mix(sky,mix(vec3(1.,.95,.79),vec3(1.,.81,.44),horizonSun),sun);
+
+    // A low band of backlit cirrus. Moving slowly below the high cloud
+    // layer lets the solar disc colour the edges as it meets the horizon.
+    if(!uGentle && uSunset>.01 && h>.003 && h<.29) {
+      vec2 q=d.xz/(h+.36);
+      q=vec2(q.x*.82,q.y*.57)+vec2(.0031*uTime,.0);
+      float strands=noise21(q*2.4);
+      float high=noise21(q*vec2(3.4,4.7)+vec2(14.2,5.));
+      float height=h+.072*strands;
+      float streaks=noise21(vec2(q.x*2.4+high,height*61.));
+      float rim=smoothstep(.42,.73,.44*strands+.56*streaks);
+      float band=smoothstep(.003,.044,h)*(1.-smoothstep(.18,.29,h));
+      vec3 veil=mix(uMid*.64,uCloud,high);
+      veil+=uSunColor*pow(sunDot,9.)*(.24+.66*rim);
+      sky=mix(sky,veil,uSunset*band*rim*.64*(1.-uRain)*(1.-sun*.88));
+    }
 
     // A few long, gauzy clouds; nothing crosses the horizon like a land mass.
     float cloudBand = smoothstep(0.03,0.13,d.y) * (1.0-smoothstep(0.55,0.86,d.y));
@@ -78,8 +96,9 @@ const skyFragment = `
 
     // A textured moon, with a restrained halo rather than a glowing orb.
     float moonDot = dot(d,uMoonDir);
-    float moonEdge = smoothstep(0.99979,0.99986,moonDot);
+    float moonEdge = smoothstep(0.99968,0.99975,moonDot);
     sky += vec3(0.13,0.19,0.29)*pow(max(0.0,moonDot),150.0)*uNight*0.23;
+    sky += vec3(.095,.116,.154)*pow(max(.0,moonDot),1080.)*uNight;
     if (moonEdge > 0.0 && uNight > 0.001) {
       vec3 moonRight = normalize(cross(uMoonDir,vec3(0.0,1.0,0.0)));
       vec3 moonUp = cross(moonRight,uMoonDir);
@@ -179,20 +198,26 @@ const waterFragment = `
     depth*=0.89+0.11*sin(p.x*0.018+p.y*0.024-uTime*0.3);
     vec3 water=mix(depth,reflectedSky(R)*0.86,0.23+fresnel*0.66);
 
+    float gold=.0,moonbeam=.0;
     if (uSunVisible > 0.001) {
       vec3 sunHalf=normalize(V+uSunDir);
       float sunSparkle=pow(max(0.0,dot(N,sunHalf)),700.0);
       float sunRibbon=pow(max(0.0,dot(R,uSunDir)),140.0);
       float track=pow(max(dot(normalize(R.xz),normalize(uSunDir.xz)),0.0),65.);
       float shimmer=smoothstep(.55,.82,noise21(p*vec2(.38,.73)+uTime*.65));
-      water+=uSunColor*(sunSparkle*1.35+sunRibbon*0.20+track*shimmer*(.24+uSunset*.76)*detailFade)*uSunVisible;
+      gold=track*uSunVisible*detailFade;
+      float facets=uGentle?shimmer:shimmer*noise21(vec2(p.x*1.18,p.y*2.32-uTime*1.55));
+      float sparkle=pow(max(.0,shimmer),4.)*facets;
+      water+=uSunColor*((sunSparkle*1.35+sunRibbon*.22)*uSunVisible+
+        gold*(shimmer*(.24+uSunset*.76)+sparkle*(.82+1.4*uSunset)));
     }
     if (uNight > 0.001) {
       vec3 moonHalf=normalize(V+uMoonDir);
       float moonSparkle=pow(max(0.0,dot(N,moonHalf)),950.0);
       float track=pow(max(dot(normalize(R.xz),normalize(uMoonDir.xz)),0.),103.);
       float glint=smoothstep(.46,.83,noise21(p*vec2(.34,.69)+uTime*.57));
-      water+=vec3(0.32,0.47,0.73)*(moonSparkle+track*glint*.18*detailFade)*uNight*(1.-uRain*.8);
+      moonbeam=track*uNight*detailFade*(1.-uRain*.8);
+      water+=vec3(.32,.47,.73)*(moonSparkle*uNight*(1.-uRain*.8)+moonbeam*glint*(.23+.48*glint*glint));
     }
 
     if (uRain>.001) {
@@ -217,11 +242,24 @@ const waterFragment = `
       float ripples=noise21(vec2(face*2.,p.y*.45-uTime*.22));
       water=mix(water,water*vec3(.56,.65,.61),.34+.66*pier);
       water+=vec3(1.,.56,.18)*smoothstep(.65,.88,ripples)*pier*(.042+.58*uNight);
+      float berth=1.-smoothstep(34.,86.,dist);
+      float lights=smoothstep(.58,.87,noise21(vec2(face*2.51,p.y*.083+uTime*.35)));
+      water+=vec3(.89,.49,.18)*lights*berth*(.043+.32*uNight);
     }
 
-    // A soft broken wake on both quarters, widening away from the stern.
+    // Water curls up each side of the bow. The paired propeller streams
+    // separate astern, then spread into a single, broken ribbon of foam.
     float wake=0.0;
-    if (abs(p.x) < 150.0 && p.y > -100.0 && p.y < 900.0) {
+    float underway=1.-uPort*smoothstep(-975.,-652.,uCityZ);
+    if(abs(p.x)<34. && p.y> -119. && p.y< -64. && underway>.01) {
+      float station=p.y+117.;
+      float crest=abs(p.x)-station*(.66-.004*station);
+      float foam=noise21(vec2(p.x*.98,(p.y-uTime*7.7)*.65));
+      float front=1.-smoothstep(.45,2.62+foam*2.17,abs(crest-.94*foam));
+      float sweep=smoothstep(.0,7.,station)*(1.-smoothstep(28.,53.,station));
+      wake+=sweep*front*(.35+.64*foam);
+    }
+    if (abs(p.x)<150. && p.y> -100. && p.y<900. && underway>.01) {
       float aft=max(0.0,p.y-104.0);
       float wakeExtent=smoothstep(104.0,130.0,p.y)*(1.0-smoothstep(380.0,900.0,p.y));
       float wakeWidth=10.0+aft*0.095;
@@ -234,13 +272,32 @@ const waterFragment = `
         vec2 foam=vec2(p.x*.32,(p.y-uTime*5.6)*.21);
         float wakeNoise=uGentle?noise21(foam):fbm(foam);
         float ribbons=.55+.45*sin(p.x*1.7+sin(foam.y*1.3)+wakeNoise*4.);
-        wake=path*wakeExtent*(.115+.58*smoothstep(.28,.79,wakeNoise)*ribbons);
+        wake+=path*wakeExtent*(.115+.58*smoothstep(.28,.79,wakeNoise)*ribbons);
 
         wake+=edge*wakeExtent*smoothstep(0.23,0.72,wakeNoise)*0.64;
         wake+=sideWake*smoothstep(0.52,0.82,wakeNoise)*0.44;
       }
+      if(aft>3. && aft<413.){
+        float width=2.5+.042*aft;
+        float port=abs(p.x)-3.45-.022*aft;
+        float turn=noise21(vec2(p.x*.44,(aft-uTime*8.4)*.13));
+        float churn=1.-smoothstep(.42,width,abs(port+(turn-.5)*width));
+        float fade=smoothstep(3.,12.,aft)*(1.-smoothstep(105.,410.,aft));
+        float jet=churn*fade*(.11+.54*turn);
+        wake+=jet;
+        if(!uGentle) {
+          float kelvin=abs(p.x)-9.-.187*aft;
+          float comb=.5+.5*sin(kelvin*2.34+.31*sin(aft*.8)+turn*1.2);
+          float envelope=1.-smoothstep(1.23,9.+.028*aft,abs(kelvin));
+          wake+=comb*comb*envelope*fade*smoothstep(.15,.85,turn)*.34;
+          float salt=noise21(vec2(p.x*3.17,(p.y-uTime*8.7)*1.24));
+          water+=vec3(.035,.174,.21)*uNight*jet*smoothstep(.31,.82,salt)*underway;
+        }
+      }
     }
-    water=mix(water,mix(vec3(0.67,0.91,0.93),vec3(0.055,0.12,0.18),uNight),min(.9,wake));
+    vec3 froth=mix(vec3(.69,.91,.91),vec3(.044,.129,.193),uNight);
+    froth+=vec3(.14,.24,.35)*moonbeam+gold*vec3(.74,.43,.16);
+    water=mix(water,froth,min(.93,wake*underway));
 
     float haze=1.0-exp(-distanceToEye*0.00035);
     water=mix(water,uHorizon*0.81,haze*0.72);

@@ -35,6 +35,17 @@ export function cabinLight(mats, textures) {
     for(const [n,v] of [[0,0],[.14,0],[.18,.95],[.73,.85],[.93,0]])g.addColorStop(n,'rgba(0,0,255,'+k*v+')');
     q.fillStyle=g;q.fillRect(0,-w/2+.16,5,w-.32);
   }
+  // The round spot tracks the opening in Cabin 353. It projects inward as
+  // a long ellipse across the carpet rather than a rectangular window beam.
+  onDeck(9.42,4.4,-55.32);
+  q.transform(1,-.16,0,1,0,0);q.scale(1.35,.52);
+  const portBeam=q.createRadialGradient(0,0,0,0,0,1);
+  if(portBeam){
+    portBeam.addColorStop(0,'rgba(0,0,255,.98)');
+    portBeam.addColorStop(.71,'rgba(0,0,255,.84)');
+    portBeam.addColorStop(1,'rgba(0,0,255,0)');
+    q.fillStyle=portBeam;q.globalCompositeOperation='lighter';q.fillRect(-1,-1,2,2);
+  }
   function finish(colliders) {
     // Contact at bulkheads, counter edges and loose chairs.
     for(const c of colliders) {
@@ -60,7 +71,13 @@ export function cabinLight(mats, textures) {
           vec2 deckUv=vec2((deckPos.x+16.+deckNumber*32.)/224., (deckPos.z+116.)/232.);
           vec3 mask=texture2D(deckShade,deckUv).rgb;
           float ripple=sin(deckPos.x*3.+seaTime*.75)*sin(deckPos.z*5.+seaTime*.5);
-          float sunPatch=mask.b*beam*(1.+.065*ripple);
+          float sunPatch=mask.b*beam*(1.+.13*ripple);
+          if(mask.b>.02){
+            vec2 d=deckPos.xz;
+            float lightVein=sin(8.1*d.x+1.6*ripple+seaTime*.8)+sin(6.5*d.y+.32*d.x-seaTime*.66);
+            float edge=1.-smoothstep(.04,.28,abs(lightVein));
+            outgoingLight+=vec3(.064,.098,.104)*edge*sunPatch;
+          }
           float underRoof=(1.-smoothstep(9.4,11.8,abs(deckPos.x)))*step(deckNumber,5.)*
             (1.-smoothstep(0.,.8,deckPos.z-mix(100.,mix(78.,mix(41.,30.,step(5.,deckNumber)),step(4.,deckNumber)),step(3.,deckNumber))));
           outgoingLight*=1.-underRoof*.26;
@@ -99,6 +116,35 @@ export function cabinLight(mats, textures) {
         #include <opaque_fragment>`);
     };
   }
+  // Each petal flexes outward about its attached base. Time is shared with
+  // the drapes and the pages on the tables, with local phase at each vase.
+  for(const mat of [mats.petalCream,mats.petalPeach,mats.petalRose]){
+    mat.customProgramCacheKey=()=> 'sea-flowers-1';
+    mat.onBeforeCompile=sh=>{
+      sh.uniforms.seaTime=timer;
+      sh.vertexShader='uniform float seaTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        if(position.y>0.1 && instanceMatrix[1].y<.001){
+          float petalBreeze=sin(1.32*seaTime+instanceMatrix[3].z*.76+instanceMatrix[3].x);
+          transformed.z+=.052*petalBreeze*position.y*position.y;
+        }
+      `);
+    };
+  }
+  // Separate the hanging tablecloth from static bed and chair linen.
+  mats.tablecloth=mats.linen.clone();
+  mats.tablecloth.customProgramCacheKey=()=> 'tablecloth-1';
+  mats.tablecloth.onBeforeCompile=function(sh){
+    mats.linen.onBeforeCompile.call(this,sh);
+    sh.uniforms.seaTime=timer;
+    sh.vertexShader='uniform float seaTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+      #include <begin_vertex>
+      float hem=smoothstep(0.,.31,-position.y);
+      float flutter=sin(instanceMatrix[3].z*1.4+position.x*5.+seaTime*.78);
+      transformed.xz*=1.+hem*flutter*.014;
+      transformed.y+=hem*.008*sin(seaTime*1.19+position.z*6.1);
+    `);
+  };
   mats.pool.customProgramCacheKey=()=> 'ship-water-v2';
   mats.pool.onBeforeCompile=sh=>{
     sh.uniforms.seaTime=timer;sh.uniforms.evening=night;
@@ -136,6 +182,7 @@ export function cabinLight(mats, textures) {
     timer.value=t;night.value=dusk;sun.value=beam;
     mats.porthole.emissiveIntensity=.04+dusk*.06;
     mats.glow.emissiveIntensity=.74+dusk*.68;
+    mats.tablecloth.emissiveIntensity=.06+dusk*.23;
   }
   return {pool,windowLight,finish,update,timer};
 }

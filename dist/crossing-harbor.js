@@ -2,6 +2,7 @@
 // Long sailing distances are compressed to keep the approach in one shot.
 import * as T from './vendor/three.module.js';
 import {Forms,tau,seeded,luminous} from './crossing-forms.js';
+import {bayRoutes} from './crossing-bay.js';
 import {makeTug,driveVessel} from './crossing-life.js';
 
 const {cos,sin}=Math;
@@ -150,6 +151,15 @@ function skyline(night){
       block.box(color,x,(top+base)*.5,z,ww,top-base,dd);
       detail.box(0x776f69,x,top-.94,z,ww+1.17,1.34,dd+1.17);
       detail.box(color,x,top,z,ww+1.74,1.23,dd+1.74);
+      if(segments.length>3&&top>85){
+        const count=Math.floor(ww/5);
+        for(let j=0;j<=count;j++){
+          detail.box(j===0||j===count?cream:color,x+(j/count-.5)*(ww-1.24),.5*(top+base),z+dd*.5+.51,1.22,top-base+1.1,1.46);
+        }
+        for(const sign of [-1,1]){
+          detail.box(color,x+sign*(ww*.5-.56),top+1.13,z+dd*.5,2.23,3.08,2.52);
+        }
+      }
       base=top;
     }
     if(roof){
@@ -247,7 +257,7 @@ function coast(night){
 export function createHarbor(root){
   const group=new T.Group(),night={value:0},city=skyline(night),island=liberty(),shore=coast(night);
   group.name='Upper New York Bay';root.add(group);
-  const boats=[makeTug(),makeTug(),makeTug()];
+  const boats=[makeTug(),makeTug(),makeTug()],routes=bayRoutes(group);
   group.add(city,island,shore,...boats);
   function update(progress,t,views,low,level){
     const p=Math.min(1,Math.max(0,progress));
@@ -255,14 +265,32 @@ export function createHarbor(root){
     island.position.set(-209,0,-820+916*p);
     shore.position.z=1100*p;
     night.value=level;
-    views.liberty.aim[2]=island.position.z;
-    views.skyline.aim[2]=city.position.z-265;
+    routes(p,t,city.position.z,low,level);
+    // The camera movement is tied to the journey position. Pausing a
+    // panorama or using reduced motion freezes the sweep exactly.
+    const reveal=T.MathUtils.smoothstep(p,0,.32);
+    views.harbor.eye[0]=6.7-12.4*reveal;
+    views.harbor.aim[0]=-24-107*reveal;
     views.harbor.aim[2]=city.position.z*.73;
+    views.liberty.aim[2]=island.position.z;
+    views.liberty.aim[1]=46.75+3.1*T.MathUtils.smoothstep(p,.33,.68);
+    const skylineSweep=T.MathUtils.smoothstep(p,.677,1);
+    views.skyline.eye[0]=-6+12*skylineSweep;
+    views.skyline.aim[0]=32+92*skylineSweep;
+    views.skyline.aim[2]=city.position.z-265;
     boats.forEach((b,i)=>{
       b.visible=!low||i<2;
-      driveVessel(b,t+3*i);
-      b.rotation.set(.013*sin(t*1.4+i),i===0?-1.29:i===1?-1.89:.22,.014*cos(t*1.1+i));
-      b.position.set(i===0?-72+13*sin(.081*t):i===1?93+16*cos(.07*t):225+83*sin(t*.034),.18*sin(.96*t+i),i===2?city.position.z+219:-459-i*223+p*522);
+      driveVessel(b,t+3*i,level);
+      const turn=.036*t;
+      if(i===2){
+        b.position.set(225+84*sin(turn),.18*sin(.96*t+i),city.position.z+285+36*cos(turn));
+        b.rotation.set(.013*sin(t*1.4+i),Math.atan2(36*sin(turn),84*cos(turn)),.014*cos(t*1.1+i));
+      }else{
+        const x=i?109+21*cos(.07*t):-71+10*sin(.081*t);
+        const z=i?-659+p*492:-351+p*424;
+        b.position.set(x,.18*sin(.96*t+i),z+11*cos(.057*t+i));
+        b.rotation.set(.013*sin(t*1.4+i),i?-1.67-.36*sin(.07*t):-1.36+.15*cos(.081*t),.014*cos(t*1.1+i));
+      }
     });
     return city.position.z;
   }

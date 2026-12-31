@@ -39,12 +39,13 @@ export function crossingsAudio(ship,it){
       voice=u;window.speechSynthesis.speak(u);
     }catch{voice=null}
   }
-  function horn(){
+  function horn(ratio=1,delay=0,scale=1){
     if(!available()||ship.muted||!document.getElementById('shipEffects').checked)return;
-    const ctx=cx(),t=ctx.currentTime;
-    if(t-triggered<2&&triggered)return;triggered=t;
+    const ctx=cx(),t=ctx.currentTime+delay;
+    if(!delay&&triggered&&t-triggered<2)return;triggered=t;
     const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=620;f.connect(ship.master);
-    for(const [freq,gain] of [[100,.083],[101.2,.044],[200,.029],[299,.016],[402,.009],[496,.004]]){
+    for(const [hz,amp] of [[100,.083],[101.2,.044],[200,.029],[299,.016],[402,.009],[496,.004]]){
+      const freq=hz*ratio,gain=amp*scale;
       const osc=ctx.createOscillator(),b=ctx.createGain();
       osc.frequency.setValueAtTime(freq*.968,t);osc.frequency.exponentialRampToValueAtTime(freq,t+.2);
       osc.frequency.exponentialRampToValueAtTime(freq*.98,t+2.08);

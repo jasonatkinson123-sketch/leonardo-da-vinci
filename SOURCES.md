@@ -153,3 +153,11 @@ Each photograph below was resized and converted to WebP for the game. The licens
 | `archive65.webp` | [Leonardo da Vinci Cruise Ship Feb 1975 06](https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_Cruise_Ship_Feb_1975_06.jpg) | Family photos of Infrogmation | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `archive68.webp` | [Leonardo da Vinci Cruise Ship Feb 1975 09](https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_Cruise_Ship_Feb_1975_09.jpg) | Family photos of Infrogmation | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | `archiveNY.webp` | [New York Skyline 1960 1](https://commons.wikimedia.org/wiki/File:New_York_Skyline_1960_1.jpg) | Harold Egeberg · Alex Dawson | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |
+
+## La dolce vita in mare
+
+Cabin 353 is an imagined passenger room. Its furnishings and the Sunday in Bologna album are original recreations inspired by the period. The six illustrations in `assets/bologna.webp` were created for the project with OpenAI image generation. Their short stories are fictional. The writing desk and luggage tag save text in the passenger's browser only. Downloading a letter creates a local text file.
+
+The four radio stations are fictional. Radio Musica uses the ship's original dance recordings. Radio Notte plays *L’ultima luce*, a new solo piano recording made for this project with OpenAI Sound. The background dining-room ambience was also made with OpenAI Sound. Radio Bologna and Radio Bordo display the script in the selected language and request Italian narration from the device where supported.
+
+The walking routes use the game's reconstructed decks. The passing ship, wildlife, ocean light, atmospheric effects, tugboats and ferry traffic are scenic interpretations. The arrival sequence compresses time and distance for viewing from the ship. The layout and timing of New York Harbor are approximate.

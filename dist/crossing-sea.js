@@ -1,7 +1,8 @@
 import * as T from './vendor/three.module.js';
 import {seeded} from './crossing-forms.js';
-import {marineLife,seaTraffic} from './crossing-life.js';
-import {createHarbor} from './crossing-harbor.js';
+import {marineLife,seaTraffic} from './crossing-life.js?v=vita1';
+import {createHarbor} from './crossing-harbor.js?v=vita1';
+import {momentsAtSea} from './crossing-moments.js';
 
 const ease=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
 const mist=new T.Color(0x96aab0),storm=new T.Color(0x3f5262),dusk=new T.Color(0xf9d3a7);
@@ -69,7 +70,7 @@ function weatherAt(t,mode){
 
 export function createCrossingSea(scene){
   const root=new T.Group();root.name='Crossing • Atlantic and New York';scene.add(root);
-  const life=marineLife(root),traffic=seaTraffic(root),rain=shower(root);
+  const life=marineLife(root),traffic=seaTraffic(root),rain=shower(root),moments=momentsAtSea(root);
   const uniforms=scene.getObjectByName('Atlantic sky')?.material.uniforms;
   const sun=scene.getObjectByName('Afternoon sunlight'),moon=scene.getObjectByName('Moonlight');
   const stars=scene.getObjectByName('Stars over the Atlantic'),fill=scene.getObjectByName('Sea and sky fill');
@@ -96,8 +97,6 @@ export function createCrossingSea(scene){
       cityZ=port.update(arrival,elapsed,views,low,night);
     }
     if(port)port.group.visible=approaching;
-    life.update(elapsed,focus,low,approaching);
-    traffic.update(elapsed,focus,approaching,views,camera?.aspect);
     const [wet,after]=weatherAt(elapsed,weather);
     const blend=lastWeather===null||dt<=0?1:1-Math.exp(-Math.min(.3,dt)*3.25);
     downpour+=(wet-downpour)*blend;breaks+=(after-breaks)*blend;
@@ -105,6 +104,10 @@ export function createCrossingSea(scene){
     if(Math.abs(after-breaks)<.001)breaks=after;
     lastWeather=weather;
     rain(elapsed,downpour,night,low);
+    const progress=approaching?T.MathUtils.clamp(arrival,0,1):null;
+    const watch=moments.update(dt,elapsed,camera,focus,low,night,downpour,breaks,progress,uniforms);
+    life.update(elapsed,focus,low,progress,watch,night);
+    traffic.update(elapsed,focus,approaching,views,camera?.aspect,watch,night);
     if(!uniforms)return;
     const u=uniforms;
     if(u.uRain){
@@ -138,7 +141,7 @@ export function createCrossingSea(scene){
     }
     if(scene.fog){
       scene.fog.color.copy(u.uHorizon.value);
-      if(approaching)scene.fog.density=.00041+.000102*arrival;
+      if(approaching)scene.fog.density=.00064-.00024*ease(.0,.38,progress)+.000045*progress;
       scene.fog.density+=downpour*(approaching?.000245:.00147)+breaks*.000064;
     }
   }
@@ -152,5 +155,5 @@ export function createCrossingSea(scene){
     for(const resource of resources)resource.dispose();
     if(uniforms?.uRain){uniforms.uRain.value=0;uniforms.uBreak.value=0;uniforms.uPort.value=0;}
   }
-  return {views,update,dispose,get rain(){return downpour}};
+  return {views,update,dispose,events:moments.events,get rain(){return downpour}};
 }

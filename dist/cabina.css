@@ -1,0 +1,139 @@
+/* Free walking and the passenger's stateroom */
+#strollButton,#suiteButton{background:#0c2e3ce8;color:#fff2d3;border-color:#dbca9c91}
+#strollButton{color:#0a2c3a;background:#f5dfaf}
+#strollButton:hover{background:#fff1cf}
+#suiteButton:hover{background:#245665}
+#strollControls{position:absolute;z-index:3;bottom:max(24px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;border:1px solid #c4b07a9c;background:#0b2c39ed;padding:9px;border-radius:8px;width:max-content;max-width:95vw;pointer-events:auto}
+#strollControls button{min-height:50px;font-size:1rem}
+#strollPause{background:#f5dcab;color:#152c35;min-width:105px}
+#strollName{padding:0 12px;color:#fff1d3;font:1.18rem/1.28 Georgia,serif}
+.strolling #hud>:not(header,#strollControls),.strolling #hud nav{display:none!important}
+.strolling #hud #place{max-width:min(80vw,465px)}
+.strolling #roomDescription{display:none}
+#specialPlaces{display:flex;gap:9px;flex-wrap:wrap}
+#specialPlaces button{flex:1 1 185px;background:#eed5a2;color:#0f313c;font-weight:600;min-height:55px}
+#specialPlaces button:hover{background:#ffebbf}
+#radioStop{display:block;margin:10px 0;width:100%}
+#overlay[data-suite]{background:linear-gradient(90deg,transparent 33%,#07172152);backdrop-filter:none;place-items:center end}
+#overlay[data-suite] #panel{width:min(428px,100%);border-radius:10px;background:linear-gradient(140deg,#134653f7,#092932fc 76%);border:1px solid #d6bc86b8;padding:23px}
+#overlay[data-suite] #panelTitle{color:#fff3d6;font-size:2rem;margin:0}
+#overlay[data-suite] #panelKicker{color:#f2cf93;margin:0 0 6px}
+#overlay[data-suite] #closePanel{flex:none;min-width:46px;min-height:46px}
+#overlay[data-suite] #resume{margin-top:13px;min-height:50px;border-radius:5px;background:#f6dcaa;color:#102831;font:600 1rem/1.2 system-ui}
+#overlay[data-suite=stroll],#overlay[data-suite=album]{place-items:center;background:#031c29ab}
+#overlay[data-suite=stroll] #panel{width:min(660px,100%)}
+#overlay[data-suite=album] #panel{width:min(840px,100%)}
+#suitePanel{margin-top:15px;display:grid;gap:13px}
+.cv-action{background:#0a2c3ec4;border:1px solid #b6cdcb85;min-height:51px;line-height:1.28;padding:11px;font-size:1rem}
+.cv-action:hover,.cv-action:focus-visible{background:#24545f}
+.cv-action[aria-pressed=true]{background:#f1d8a8;color:#0c2c36}
+.cv-action.cv-back{margin:-7px 0 0;color:#f7e8c7;text-align:left;justify-self:start;padding:6px 11px;font-size:.92rem;min-height:43px;background:#0d2c3999}
+.cv-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.cv-grid button{display:flex;align-items:center;text-align:left;justify-content:space-between;padding:13px 12px;background:linear-gradient(115deg,#194853,#113642);min-height:58px;font-size:.97rem}
+.cv-grid button::after{content:'›';font:1.5rem/1 Georgia,serif;color:#edd2a0;margin-left:7px}
+.cv-grid .cv-album,.cv-grid .cv-radio{grid-column:1/-1;color:#fff7db;font:1.37rem/1.2 Georgia,serif;border-color:#e4cb9c;min-height:70px}
+.cv-grid .cv-album{background:linear-gradient(90deg,#381e12f7 10%,#472417df 53%,#52301f33),url(./assets/bologna.webp) 0 15%/190% auto}
+.cv-grid .cv-radio{background:linear-gradient(90deg,#362217 10%,#502d1cde 55%,transparent),repeating-linear-gradient(90deg,#492816 0 5px,#b47444 5px 6px,#321808 6px 11px)}
+.cv-grid button:is(:hover,:focus-visible){border-color:#fff3cb;box-shadow:inset 0 0 0 2px #dcb279}
+.cv-options{display:flex;align-items:stretch;flex-wrap:wrap;gap:8px}
+.cv-options button{flex:1;padding:9px 6px}
+.cv-sub{font-size:.91rem;line-height:1.48;color:#dfe7dc;margin:0}
+.cv-sub:empty{display:none}
+.cv-routes{display:grid;gap:11px}
+.cv-route{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center;padding:16px;text-align:left}
+.cv-route em{font:italic 1.65rem Georgia,serif;color:#f3d396}
+.cv-route strong{font:1.25rem/1.2 Georgia,serif;color:#fff1d1}
+.cv-route small{display:block;font-size:.88rem;line-height:1.42;color:#d4e5df;margin-top:.36em}
+.cv-duration{font-size:.84rem;white-space:nowrap;color:#f2d9a3}
+.cv-tuner{padding:14px 15px 17px;border:1px solid #e9c091;border-radius:18px 18px 7px 7px;background:linear-gradient(#99593777,#401f0ee3),repeating-linear-gradient(2deg,#784224 0 1px,#6b3c20 2px 5px,#753f1c 6px 7px);box-shadow:inset 0 2px 2px #fee0ab66,0 7px 0 #24160f}
+.cv-make{font:italic 1.02rem Georgia,serif;letter-spacing:.15em;text-align:center;color:#ffe6ac;text-shadow:0 2px 1px #2f1a11}
+.cv-scale{position:relative;display:flex;justify-content:space-between;align-items:start;color:#fff0ba;margin:10px 0 14px;padding:6px 8px 18px;background:repeating-linear-gradient(to right,#e1bc7e 0 1px,transparent 1px 3.125%) left bottom/100% 10px no-repeat,#132f2f;border:2px solid #c19b69;border-radius:5px;box-shadow:inset 0 2px 8px #091b1e;font: .82rem Georgia,serif}
+.cv-scale:after{content:'';position:absolute;height:108%;width:3px;box-shadow:0 0 6px #f9934d;background:#fd7e58;top:-4%;left:var(--needle)}
+@media(prefers-reduced-motion:no-preference){.cv-scale:after{transition:left .25s ease-out}}
+.cv-stations{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cv-stations button{border:2px solid #f4dcac;color:#2e211a;background:#e7d7b4;box-shadow:0 3px 0 #64371b;padding:10px 5px;border-radius:6px}
+.cv-stations button[aria-pressed=true]{background:#12433d;color:#fff1ca;box-shadow:inset 0 2px 4px #051d21}
+.cv-stations button strong{display:block;font-size:.93rem}
+.cv-stations button span{font-size:.8rem;display:block;margin-top:3px}
+.cv-switch{display:block;width:100%;min-height:45px;background:#301c12;margin:12px 0 0}
+.cv-playing{text-align:center;margin-top:8px;color:#f7dfad}
+.cv-playing>p{font:1.06rem/1.42 Georgia,serif;color:#f5ecdb;margin:8px 0 0}
+.cv-book,.cv-paper,.cv-tag{color:#382b21;background:#f6e8c9;box-shadow:0 4px 14px #041a22a8,inset 0 0 34px #a2704021;padding:18px;border-radius:4px}
+.cv-book{display:grid;grid-template-columns:1fr 1fr;gap:25px;align-items:center;background:linear-gradient(to right,#f2e4c3 0%,#f7ebcf 46%,#d5bd94 50%,#f8ebcc 53%,#f6e7c9)}
+.cv-plate{width:100%;aspect-ratio:1;background:url(./assets/bologna.webp) 0 0/300% 200% no-repeat;outline:6px solid #fffcf1;outline-offset:-4px;box-shadow:1px 3px 9px #35211566;transform:rotate(-1deg)}
+.cv-story{padding:10px}
+.cv-no{color:#984229;font-weight:bold;letter-spacing:.13em;font-size:.8rem}
+.cv-story h3{font:1.68rem/1.15 Georgia,serif;margin:12px 0;color:#143f44}
+.cv-story p{font:1.12rem/1.45 Georgia,serif;color:#3e2f22;margin:10px 0}
+.cv-tag,.cv-paper{display:grid;gap:14px;text-align:center;border:2px solid #8f5f34;outline:1px solid #bb8555;outline-offset:-7px}
+.cv-tag strong,.cv-paper em{font:1.6rem/1.1 Georgia,serif;letter-spacing:.02em}
+.cv-tag small,.cv-paper small{font-size:.79rem;letter-spacing:.09em;color:#8b3c28;font-weight:bold}
+.cv-paper textarea,.cv-tag input{width:100%;min-width:0;border:0;color:#194456;background:repeating-linear-gradient(transparent 0 31px,#af966b85 31px 32px);font:italic 1.15rem/32px Georgia,serif;outline-color:#a6763d;resize:vertical;padding:0 4px;border-radius:0;color-scheme:light}
+.cv-tag input{text-align:center}
+.cv-tag input::placeholder,.cv-paper textarea::placeholder{color:#3d686e}
+.cv-swatches button:before{content:'';display:block;background:var(--swatch);margin:0 auto 8px;width:29px;height:29px;border:1px solid #90714a;border-radius:50%}
+#tr-deck .cv-farewell{font:italic 1.18rem/1.42 Georgia,serif;color:#ffe9bb}
+@media(max-width:1150px){
+ #hud nav button{padding:10px 11px}
+ #hud #place{max-width:35vw}
+}
+@media(max-width:1000px){
+ #hud #place{max-width:calc(100vw - 535px)}
+ #hud #place:only-child{max-width:60vw}
+ #hud nav #strollButton,#hud nav #suiteButton{font-size:.88rem}
+}
+@media(max-width:850px),(max-aspect-ratio:23/20){
+ #overlay[data-suite]:not([data-suite=stroll],[data-suite=album]){place-items:end center;padding:8px 8px max(8px,env(safe-area-inset-bottom));background:linear-gradient(transparent 30%,#0a1e3073)}
+ #overlay[data-suite] #panel{width:min(570px,100%);max-height:59dvh;padding:15px}
+ #overlay:is([data-suite=stroll],[data-suite=album]) #panel{max-height:calc(100dvh - 20px)}
+ #overlay[data-suite] #panelTitle{font-size:1.5rem}
+ #overlay[data-suite] #panelKicker{display:none}
+ #overlay[data-suite] #resume{margin-top:10px}
+ #suitePanel{gap:9px;margin-top:8px}
+ .cv-grid button{min-height:48px;padding:10px}
+ .cv-grid .cv-album,.cv-grid .cv-radio{min-height:55px;font-size:1.17rem}
+ .cv-action{font-size:.94rem}
+ .cv-route{gap:9px;padding:12px}
+ .cv-book{grid-template-columns:1fr;gap:8px;background:#f2e5c6;padding:12px}
+ .cv-plate{width:min(100%,33dvh);margin:auto}
+ .cv-story{padding:5px}
+ .cv-story h3{margin:6px 0;font-size:1.36rem}
+ .cv-story p{font-size:1rem;line-height:1.36}
+}
+@media(max-width:800px){
+ #hud header{flex-direction:column-reverse;gap:6px;align-items:flex-start}
+ #hud #place,.strolling #hud #place{max-width:80vw}
+ #hud nav{align-self:stretch;gap:5px}
+ #hud nav button{min-width:40px;justify-content:center;padding:8px 6px}
+ body:not(.journey-active) #hud nav :is(#settingsButton,#guideButton) span{display:none}
+ body:not(.journey-active) #hud nav :is(#settingsButton,#guideButton) svg{display:block}
+ #hud nav :is(#strollButton,#suiteButton),#hud nav #goHome{flex:auto;font-size:.88rem}
+ #strollName{display:none}
+ #strollControls{bottom:max(15px,env(safe-area-inset-bottom))}
+ #roomDescription{display:none}
+}
+@media(max-width:465px){
+ #hud nav{display:grid;grid-template-columns:auto auto auto}
+ #hud nav #strollButton{grid-column:1/3;grid-row:2}
+ #hud nav #suiteButton{grid-column:3;grid-row:2}
+ .journey-active #hud nav{display:flex}
+ body:not(.journey-active) #hud nav :is(#guideButton,#settingsButton) span{display:inline;font-size:.8rem}
+ body:not(.journey-active) #hud nav :is(#guideButton,#settingsButton) svg{display:none}
+ #hud #place{padding:4px 10px;max-width:100%}
+ #roomLabel{font-size:1rem;margin:1px 0}
+ .cv-route{grid-template-columns:1fr auto}.cv-route em{display:none}
+ .cv-grid button{font-size:.91rem}
+ .cv-show{min-width:0}
+ .cv-options button{font-size:.91rem}
+ #strollControls button{font-size:.92rem}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #overlay[data-suite]:not([data-suite=stroll],[data-suite=album]){place-items:center end;padding:5px}
+ #overlay[data-suite] #panel{width:min(51vw,430px);max-height:calc(100dvh - 10px);padding:12px}
+ #overlay:is([data-suite=stroll],[data-suite=album]) #panel{width:min(92vw,720px)}
+ .cv-book{grid-template-columns:35% 1fr}
+ .cv-plate{width:100%}
+ .cv-route small,#strollName{display:none}
+ .cv-route{padding:11px}
+ .cv-grid button{min-height:44px}
+}

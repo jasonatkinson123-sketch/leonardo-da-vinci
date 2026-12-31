@@ -1,17 +1,23 @@
+import {cabin,insideCabin,cabinStart} from './cabin.js';
+import {createRadio} from './ship-radio.js';
+import {createStroll} from './stroll.js';
+import {crossingsAudio} from './crossing-sound.js?v=vita1';
 import {installClock,phaseAt,clockText} from './ocean-clock.js?v=walk1';
-import {createCrossingSea} from './crossing-sea.js';
-import {createCrossing} from './crossing.js?v=walk1';
+import {createCrossingSea} from './crossing-sea.js?v=vita1';
+import {createCrossing} from './crossing.js?v=vita1';
 import {italian,t,switchLanguage,initLocale,localizedShip} from './locale.js';
 import {createViews} from './views.js';
-import {onboardAudio} from './onboard-audio.js';
+import {onboardAudio} from './onboard-audio.js?v=vita1';
 import * as THREE from './vendor/three.module.js';
-import { buildShip } from './ship.js';
-import { createEnvironment } from './environment.js';
+import { buildShip } from './ship.js?v=vita1';
+import { createEnvironment } from './environment.js?v=vita1';
 import { ShipAudio } from './audio.js';
 import { createStories, MENUS } from './stories.js?v=walk1';
 import { createJourney, JOURNEY_STOPS } from './journey-ui.js?v=walk1';
 import { normalizeWalkSave } from './settings.js';
 
+let suite,radio,stroll=null,strollPaused=false,signals;
+const heard={};
 initLocale();
 const L=(en,it)=>italian?it:en;
 const $ = id => document.getElementById(id);
@@ -115,11 +121,14 @@ function findZone() {
 
 function refreshLocation() {
   const zone=findZone();
-  if(zone?.id!==lastZone?.id || !lastZone){
+  const inCabin=insideCabin(player);
+  if(zone?.id!==lastZone?.id || !lastZone||inCabin!==$('place').classList.contains('in-cabin')){
+    $('place').classList.toggle('in-cabin',inCabin);
     $('deckLabel').textContent=zone?.deck||'Between the decks';
     $('roomLabel').textContent=zone?.name||'Aboard Leonardo da Vinci';
     $('roomDescription').textContent=zone?.subtitle||'Take the passage at your own pace';
     for(const b of document.querySelectorAll('.destination'))b.classList.toggle('current',b.dataset.id===zone?.id);
+    if(inCabin){$('roomLabel').textContent=L('Cabin 353','Cabina 353');$('roomDescription').textContent=L('Your stateroom','La tua cabina')}
     lastZone=zone;
   }
 }
@@ -129,6 +138,7 @@ function updateAudio(dt) {
   crossing?.rain(crossingSea?.rain||0);
   const zone=(views?.zone&&ship.zones.find(z=>z.id===views.zone))||findZone();
   foley?.update(dt,zone,phase,overlayOpen||speaking);
+  radio?.update(zone,mode==='walk'&&!speaking);
   const sound=zone?.sound||lastSound;
   lastSound=sound;
   audio.update(dt,{sound,outside:sound==='deck'?1:sound==='pool'?.92:sound==='lounge'?.13:sound==='cabin'?.07:0});
@@ -186,6 +196,7 @@ function resize(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHei
 function clearMovement(){keys.clear();stick.x=stick.y=0;velocity.set(0,0);look=null;activeStick=null;$('stick').style.transform='';}
 
 function closePanel(){
+  suite?.close();
   $('hud').inert=false;$('welcome').inert=false;$('world').inert=false;
   titleNeedsRender=true;
   $('overlay').hidden=true;overlayOpen=false;clearMovement();
@@ -196,12 +207,12 @@ function closePanel(){
 }
 
 function openPanel(which='settings',factId=null){
-  views?.stop();foley?.cancel();
+  endStroll();suite?.close();views?.stop();foley?.cancel();
   if(!overlayOpen)previousFocus=document.activeElement;
   $('hud').inert=true;$('welcome').inert=true;$('world').inert=true;
   if(document.pointerLockElement)document.exitPointerLock();
   clearMovement();overlayOpen=true;$('overlay').hidden=false;
-  for(const id of ['settings','guide','stories','journey','about'])$(id+'Panel').hidden=id!==which;
+  for(const id of ['settings','guide','stories','journey','about','suite'])$(id+'Panel').hidden=id!==which;
   $('panel').classList.toggle('stories-open',which==='stories');
   $('panel').classList.toggle('journey-open',which==='journey');
   $('panelTitle').textContent=which==='settings'?'Time & sound':which==='guide'?'Around the ship':which==='stories'?'Stories & menus':which==='journey'?'My voyage':'Leonardo da Vinci';
@@ -215,6 +226,7 @@ function openPanel(which='settings',factId=null){
 
 function syncSettings(){
   stories?.syncSettings();
+  $('radioStop').hidden=!(radio?.station>=0);
   $('timeSlider').value=Math.round(phase*1000);$('timeOutput').textContent=lightName();
   $('volume').value=Math.round(volume*100);$('volumeOutput').textContent=Math.round(volume*100)+'%';
   $('timeRunning').checked=timeRunning;$('journeyLength').value=minutes;clock?.update();
@@ -257,7 +269,7 @@ function goHome(){
   if(pendingTeleport)return;
   if(document.pointerLockElement)document.exitPointerLock();
   if(overlayOpen)closePanel();
-  views.stop();foley.cancel();clearMovement();
+  endStroll();radio.stop();radio.update(null,false);views.stop();foley.cancel();clearMovement();
   save();journey.pause();journey.flush();stories.clearCard();
   started=false;inPort=false;titleNeedsRender=true;
   $('hud').hidden=true;$('welcome').hidden=false;
@@ -278,6 +290,7 @@ function begin(next='walk',restore=true){
   if(quiz&&!restore)clock.clear();
   if(inPort)timeRunning=false;
   $('journeyButton').hidden=!quiz;
+  $('suiteButton').hidden=$('strollButton').hidden=$('specialPlaces').hidden=mode!=='walk';
   $('tr-onboard').hidden=$('tr-port-exit').hidden=!inPort;
   $('walkOptions').hidden=$('restartWalk').hidden=mode!=='walk';
   $('hud').inert=false;
@@ -311,7 +324,61 @@ function makeGuide(){
   $('deckMap').innerHTML='<svg viewBox="0 0 480 180" role="img" aria-label="Schematic deck order, from Belvedere above to Upper below. Three pools step down toward the stern."><path d="M24 133 66 162H421L459 131Z" fill="#09232c" stroke="#ceb98b" stroke-width="1.2"/><path d="M162 47H287V64H322V81H353V98H394V115H437V132H458M162 47V64H132V81H103V98H78V115H49V132H25" fill="none" stroke="#b2cac7" stroke-width="1.2"/><path d="M227 47V24H253L261 47" fill="#dbc8a0"/><path d="M157 64V20M147 32h20M59 132H432M79 115H415M105 98H382M133 81H342M163 64H314M72 147H430" fill="none" stroke="#839e9d" stroke-width="1"/><path d="M325 78h24M364 95h24M405 112h24" stroke="#83ced2" stroke-width="4" stroke-linecap="round"/><text x="24" y="32" font-size="12" fill="#d7c599" font-family="system-ui">BOW</text><text x="402" y="32" font-size="12" fill="#d7c599" font-family="system-ui">STERN</text><text x="301" y="51" font-size="11" fill="#b7d1cf" font-family="system-ui">Pool terraces aft</text></svg><p class="map-caption">Belvedere · Sun · Lido · Boat · Promenade · Foyer · Upper</p>';
 }
 
+function endStroll(){
+  if(!stroll)return;
+  stroll=null;strollPaused=false;
+  document.body.classList.remove('strolling');
+  $('strollControls').hidden=true;clearMovement();save();
+  $('world').focus({preventScroll:true});
+}
+function pauseStroll(){
+  strollPaused=!strollPaused;
+  $('strollPause').textContent=strollPaused?L('Resume','Riprendi'):L('Pause','Pausa');
+  $('strollPause').setAttribute('aria-pressed',strollPaused);
+}
+function startStroll(walk){
+  if(mode!=='walk'||pendingTeleport)return;
+  stories.clearCard();setControlVisibility(false);
+  moveTo(walk.start,true,()=>{
+    stroll=createStroll(walk);strollPaused=true;pauseStroll();
+    $('strollName').textContent=L(...walk.title);
+    $('strollControls').hidden=false;
+    document.body.classList.add('strolling');
+    $('world').focus({preventScroll:true});last=performance.now();
+  })
+}
+function takeStep(dt,zone){
+  if(strollPaused)return;
+  const pos=stroll.step(Math.min(dt,.33));
+  foley.step(Math.hypot(pos.x-player.x,pos.z-player.z),zone);
+  player.set(pos.x,pos.y,pos.z);yaw=pos.yaw;pitch=pos.pitch;
+  if(pos.done)endStroll();
+}
+function seaSounds(){
+  for(const [event,count] of Object.entries(crossingSea.events||{})){
+    if(count>(heard[event]||0)){
+      if(event==='liner'){signals.horn(.86,0,.7);signals.horn(1.06,4.8,.65)}
+      if(event==='tug')signals.horn(1.78,0,.55);
+      if(event==='bell')foley.play('bell');
+    }
+    heard[event]=count;
+  }
+}
+function visitSuite(){
+  if(mode!=='walk'||pendingTeleport)return;
+  if(insideCabin(player))suite.show();else moveTo(cabinStart,true,()=>suite.show());
+}
 function wireControls(){
+  $('suiteButton').textContent=L('My cabin','Cabina 353');
+  $('strollButton').textContent=$('guideStroll').textContent=L('Take me for a walk','Accompagnami');
+  $('guideSuite').textContent=L('My cabin · 353','La mia cabina · 353');
+  $('suiteButton').onclick=$('guideSuite').onclick=visitSuite;
+  $('strollButton').onclick=$('guideStroll').onclick=()=>suite.show('stroll');
+  $('strollEnd').textContent=L('Take over','Cammino da me');
+  $('strollEnd').onclick=endStroll;$('strollPause').onclick=pauseStroll;
+  $('radioStop').textContent=L('Turn off the cabin radio','Spegni la radio della cabina');
+  $('radioStop').onclick=()=>{radio.stop();$('radioStop').hidden=true};
+
   for(const b of document.querySelectorAll('.language')){
     b.textContent=italian?'English':'Italiano';b.lang=italian?'en':'it';
     b.onclick=()=>{save();journey.flush();journey.stopSpeech();foley.cancel();switchLanguage()};
@@ -367,6 +434,11 @@ function wireControls(){
   $('showControls').addEventListener('click',()=>setControlVisibility(false));
   document.addEventListener('keydown',e=>{
     if(crossing?.active){crossing.keydown(e);return}
+    if(stroll){
+      if(e.code==='Escape'){e.preventDefault();endStroll();return}
+      if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)pauseStroll();return}
+      if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyH','KeyF'].includes(e.code))endStroll()
+    }
     if(e.key==='Tab'&&overlayOpen){const focusable=[...$('panel').querySelectorAll('button,a,input,select,textarea,summary')].filter(el=>el.offsetParent!==null);const first=focusable[0],lastItem=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();lastItem?.focus();}else if(!e.shiftKey&&document.activeElement===lastItem){e.preventDefault();first?.focus();}return;}
     if(e.code==='Escape'){if(overlayOpen)closePanel();else if(!started&&!$('activityChoice').hidden)showChoices();else if(started&&!document.pointerLockElement)openPanel();return;}
     if(!started||overlayOpen||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
@@ -388,7 +460,7 @@ function wireControls(){
   document.addEventListener('pointerlockchange',()=>{look=null;keys.clear();});
   document.addEventListener('pointerlockerror',()=>announce('Drag the scene to look around.'));
   const canvas=$('world');
-  canvas.addEventListener('pointerdown',e=>{if(!started||overlayOpen||(e.pointerType!=='touch'&&e.button!==0)||(look&&look.id!==e.pointerId))return;canvas.focus({preventScroll:true});if(!document.pointerLockElement){look={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};try{canvas.setPointerCapture(e.pointerId);}catch{}}if(audio)audio.resume?.();});
+  canvas.addEventListener('pointerdown',e=>{if(!started||overlayOpen||(e.pointerType!=='touch'&&e.button!==0)||(look&&look.id!==e.pointerId))return;if(stroll)endStroll();canvas.focus({preventScroll:true});if(!document.pointerLockElement){look={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};try{canvas.setPointerCapture(e.pointerId);}catch{}}if(audio)audio.resume?.();});
   canvas.addEventListener('pointermove',e=>{
     if(!started||overlayOpen)return;
     let dx=0,dy=0;
@@ -403,7 +475,9 @@ function wireControls(){
     if(look?.id!==e.pointerId)return;
     const tap=e.type==='pointerup'&&Math.hypot(look.x0-e.clientX,look.y0-e.clientY)<12;
     look=null;
-    if(!tap||views.active||overlayOpen||hiddenControls||pendingTeleport||!journey.getState().active)return;
+    if(!tap||views.active||overlayOpen||hiddenControls||pendingTeleport)return;
+    if(mode==='walk'&&insideCabin(player)){suite.pick(e.clientX,e.clientY);return}
+    if(!journey.getState().active)return;
     const target=JOURNEY_STOPS[journey.getState().stopIndex].anchor;
     const p=new THREE.Vector3(target.x,target.y+1.1,target.z).project(camera);
     if(p.z<1&&p.z>-1&&Math.abs((p.x+1)*innerWidth/2-e.clientX)<Math.max(48,innerHeight*.14)&&Math.abs((1-p.y)*innerHeight/2-e.clientY)<innerHeight*.27)journey.collectIfNear();
@@ -436,7 +510,7 @@ function frame(now){
       const opts=crossing.before(elapsed);
       sea.update(elapsed,opts.phase,camera,low);
       crossingSea.update({dt:titleNeedsRender&&!crossing.moving?0:Math.min(.3,(now-lastRender)/1000),elapsed,camera,low,...opts});
-      crossing.aim();ship.update?.(dt,elapsed,sea.night,camera,low);
+      seaSounds();crossing.aim();ship.update?.(dt,elapsed,sea.night,camera,low);
       drawScene();
     }
     hudTimer+=wallDt;
@@ -448,11 +522,12 @@ function frame(now){
     return;
   }
   const currentZone=findZone();
+  if(stroll&&!pendingTeleport&&!overlayOpen)takeStep(wallDt,currentZone);
   journey?.update(wallDt,{zone:currentZone,player,running:started&&!pendingTeleport&&(!overlayOpen||!$('journeyPanel').hidden),paused:overlayOpen||pendingTeleport,hidden:hiddenControls});
-  stories?.update(wallDt,{zone:currentZone,player,running:mode==='walk'&&!views.active&&!overlayOpen&&!pendingTeleport&&!hiddenControls});
+  stories?.update(wallDt,{zone:currentZone,player,running:mode==='walk'&&!stroll&&!views.active&&!overlayOpen&&!pendingTeleport&&!hiddenControls});
   if(started && timeRunning && !pendingTeleport&&!overlayOpen)phase=clock.hour!==null?clock.advance(wallDt,minutes):Math.min(1,phase+(views.ending ? .45*wallDt/82 : .91*wallDt/(minutes*60)));
   views.endCard(phase);
-  if(started && !views.active && !overlayOpen && !pendingTeleport){
+  if(started && !stroll && !views.active && !overlayOpen && !pendingTeleport){
     let strafe=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+stick.x;
     let forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-stick.y;
     const length=Math.hypot(strafe,forward);if(length>1){strafe/=length;forward/=length;}
@@ -469,15 +544,15 @@ function frame(now){
   const low=quality==='low'||quality==='auto'&&(software||autoScale<.75);
   // Keep headless and CPU-only graphics from queueing many expensive
   // frames. Camera motion still requests the next available frame.
-  const cpuMotion=keys.size||look||stick.x||stick.y||velocity.lengthSq()>.001;
+  const cpuMotion=(stroll&&!strollPaused)||keys.size||look||stick.x||stick.y||velocity.lengthSq()>.001;
   const renderInterval=1000/(quality==='high'?40:software?(cpuMotion?10:3):low?24:30);
-  if(((!overlayOpen&&now-lastRender>=renderInterval)||titleNeedsRender)&&canDraw(now,titleNeedsRender||cpuMotion)){
-    if(!views.draw()){
+  if((((!overlayOpen||suite.atWindow)&&now-lastRender>=renderInterval)||titleNeedsRender)&&canDraw(now,titleNeedsRender||cpuMotion)){
+    if(!suite.draw()&&!views.draw()){
       camera.position.copy(player);camera.position.y+=1.68;camera.rotation.set(pitch,yaw,0,'YXZ');
     }
     sea.update(elapsed,phase,camera,low);
-    crossingSea.update({dt:overlayOpen?0:Math.min(.3,(now-lastRender)/1000),elapsed,phase,camera,low,clock:clock.hour,weather:clock.weather,arrival:inPort?1:null,focus:null});
-    ship.update?.(dt,elapsed,sea.night,camera,low);
+    crossingSea.update({dt:overlayOpen&&!suite.atWindow?0:Math.min(.3,(now-lastRender)/1000),elapsed,phase,camera,low,clock:clock.hour,weather:clock.weather,arrival:inPort?1:null,focus:null});
+    seaSounds();ship.update?.(dt,elapsed,sea.night,camera,low);
     const before=performance.now();drawScene();
     if(!overlayOpen&&quality==='auto'){
       const cost=Math.max(lastRender-before,wallDt*1000);renderAverage=renderSamples?renderAverage*.94+cost*.06:cost;renderSamples++;
@@ -485,7 +560,7 @@ function frame(now){
     }
   }
   hudTimer+=dt;saveTimer+=dt;frameCounter++;
-  if(hudTimer>.2){views.nearby(currentZone,mode==='walk'&&$('seatHints').checked&&!hiddenControls&&!pendingTeleport&&!overlayOpen);refreshLocation();updateLightLabel();updateAudio(hudTimer);hudTimer=0;}
+  if(hudTimer>.2){views.nearby(currentZone,mode==='walk'&&!stroll&&$('seatHints').checked&&!hiddenControls&&!pendingTeleport&&!overlayOpen);refreshLocation();updateLightLabel();updateAudio(hudTimer);hudTimer=0;}
   if(saveTimer>5){save();saveTimer=0;}
   // Passive diagnostics for checking the delivered scene; no test controls exposed.
   if(frameCounter%30===0)window.__voyage={ready,started,position:player.toArray(),yaw,pitch,phase,zone:findZone()?.id||null,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,collisionCount:ship.colliders.length,floorCount:ship.floors.length,destinations:ship.destinations.map(d=>({id:d.id,x:d.x,y:d.y,z:d.z})),audioStatus:audio.status,viewport:[innerWidth,innerHeight]};
@@ -506,6 +581,8 @@ async function init(){
   for(const [room,id]of Object.entries(boardSelections)){const m=MENUS.find(menu=>menu.id===id);if(m)menuBoards[room]={heading:'MENU D’ARCHIVIO',subheading:m.meal.toUpperCase(),lines:m.dishes.slice(0,4).map(d=>typeof d==='string'?d:d.name),footer:m.dateLabel+' · '+(m.passengerClass===t('First class')?L('FIRST CLASS','PRIMA CLASSE'):L('CLASS UNCONFIRMED','CLASSE NON ACCERTATA')),menuId:m.id};}
   sea=createEnvironment(scene,renderer);ship=localizedShip(buildShip(scene,{menuBoards,journeyStops:JOURNEY_STOPS}));audio=new ShipAudio();
   foley=onboardAudio(audio);
+  signals=crossingsAudio(audio,italian);radio=createRadio(audio,foley);
+  suite=cabin({ship,camera,radio,foley,openPanel,redraw:()=>{titleNeedsRender=true},startStroll});
   views=createViews({camera,clearMovement,closePanel,redraw:()=>{titleNeedsRender=true},
     travel:(id,after)=>moveTo(ship.destinations.find(d=>d.id===id),true,after),
     returnJourney:()=>journey.open(),resetLight:(run,restart=true)=>{if(run&&restart){clock.clear();phase=.55;}timeRunning=run;titleNeedsRender=true;updateLightLabel();save()}});

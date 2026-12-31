@@ -7,6 +7,7 @@ const pref=(()=>{try{return JSON.parse(localStorage.getItem(key))||{}}catch{retu
 export function onboardAudio(ship){
   const music=el('danceMusic'),pa=el('shipAnnouncements'),fx=el('shipEffects');
   let wind=null, playing=null, loading=false, inRoom=false, ready=false, distance=0, sinceBell=0, lastCall=-1, announcing=null;
+  let radioActive=false;
   const calls=[
     'Signore e signori, benvenuti a bordo della Leonardo da Vinci. Vi auguriamo una piacevole traversata.',
     'Buon pomeriggio. Sul ponte di poppa si può ammirare il mare in tutta tranquillità.',
@@ -65,7 +66,7 @@ export function onboardAudio(ship){
     window.speechSynthesis.speak(u);
   }
   function mix(){
-    if(playing)playing.gain.gain.setTargetAtTime(music.checked&&inRoom?.65:0,c().currentTime,.6);
+    if(playing)playing.gain.gain.setTargetAtTime(music.checked&&inRoom&&!radioActive?.65:0,c().currentTime,.6);
   }
   async function load(){
     if(!music.checked||!ship.master||loading||playing)return;
@@ -100,8 +101,8 @@ export function onboardAudio(ship){
     sinceBell+=dt;
     if(sinceBell>165&&outer){play('bell');sinceBell=0}
     const num=phase<.24?0:phase<.44?1:phase<.67?2:3;
-    if(pa.checked&&num!==lastCall&&c().currentTime>2)call(num);
+    if(!radioActive&&pa.checked&&num!==lastCall&&c().currentTime>2)call(num);
   }
   addEventListener('blur',cancel);addEventListener('pagehide',cancel);
-  return {play,step,update,cancel};
+  return {play,step,update,cancel,radio(active){radioActive=active;mix()}};
 }

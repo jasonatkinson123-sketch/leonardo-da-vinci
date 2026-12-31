@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 
 // Small, original fittings, made at passenger scale. Items sit on existing
 // furniture or within the wall reveal so they don't change walkable clearances.
-export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks}) {
+export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks,geometries}) {
   const {foyer:f,promenade:p,boat:b,lido:l}=decks;
   const pi=Math.PI;
   const fabric=m.drape.onBeforeCompile;
@@ -10,9 +10,21 @@ export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks}) {
   m.drape.onBeforeCompile=function(sh){
     fabric.call(this,sh);sh.uniforms.seaTime=light.timer;
     sh.vertexShader='uniform float seaTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
-      transformed.z+=.045*sin(seaTime*.62+instanceMatrix[3].z+position.x*3.)*(.5-position.y);
+      float freeEdge=.5-position.y;
+      float air=seaTime*.82+instanceMatrix[3].z+position.x*2.9;
+      transformed.z+=freeEdge*(.056*sin(air)+.014*cos(2.*air+position.y*4.));
+      transformed.x+=freeEdge*freeEdge*.046*sin(air*.72);
+      transformed.y+=freeEdge*.009*sin(air*1.6);
     `);
   };
+  const drapeTone=m.drape.clone();
+  drapeTone.color.setHex(0x317777);drapeTone.emissive.setHex(0x112321);
+  drapeTone.onBeforeCompile=m.drape.onBeforeCompile;
+  drapeTone.customProgramCacheKey=m.drape.customProgramCacheKey;
+  m.drapeBlue=drapeTone;
+  geometries.bookPage=new T.PlaneGeometry(1,1,5,5);
+  geometries.handleLoop=new T.TorusGeometry(1,.185,6,14);
+  geometries.lens=new T.CircleGeometry(1,16);
   // A small collection of printed designs shared by all tables and writing desks.
   function print(w,h,draw){
     const map=texture(w,h,draw);
@@ -76,7 +88,78 @@ export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks}) {
     q.fillStyle=navy;q.textAlign='center';q.font='italic 46px Georgia';q.fillText('Leonardo da Vinci',w*.5,518,339);
     q.font='16px Georgia';q.fillText('I T A L I A    •    M A R E',w*.5,551);
   });
-  const paper=(mat,x,y,z,w,d,a=0)=>I('glowPlane',mat,x,y,z,w,d,1,-pi/2,0,-a);
+  const paper=(mat,x,y,z,w,d,a=0)=>I(mat===restaurantMenu||mat===newspaper?'bookPage':'glowPlane',mat,x,y,z,w,d,1,-pi/2,0,-a);
+  // A loose corner rises and settles. The anchored edges do not pass
+  // through the menu board, saucer or writing desk.
+  for(const mat of [restaurantMenu,newspaper]){
+    mat.customProgramCacheKey=()=> 'page-curl-v1';
+    mat.onBeforeCompile=sh=>{
+      sh.uniforms.seaTime=light.timer;
+      sh.vertexShader='uniform float seaTime;\n'+sh.vertexShader.replace('#include <begin_vertex>',`
+        #include <begin_vertex>
+        float phase=seaTime*1.24+instanceMatrix[3].z*.74;
+        float corner=smoothstep(.63,1.,uv.x)*smoothstep(.1,1.,uv.y);
+        transformed.z+=corner*(.014+.009*sin(phase)+.004*sin(2.7*phase));
+      `);
+    };
+  }
+  // Two transparent curls on a single camera-facing quad. Depth-tested so
+  // steam cannot pass through a floral arrangement, bottle or bulkhead.
+  const vapour=new T.ShaderMaterial({
+    uniforms:{steamTime:light.timer}, transparent:true,depthWrite:false,
+    vertexShader:`
+      varying vec2 steamUv;
+      varying float offset;
+      void main(){
+        steamUv=uv;
+        offset=instanceMatrix[3].x*.87+instanceMatrix[3].z;
+        vec4 c=modelViewMatrix*instanceMatrix*vec4(0.,0.,0.,1.);
+        c.xy+=position.xy*vec2(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz));
+        gl_Position=projectionMatrix*c;
+      }`,
+    fragmentShader:`
+      uniform float steamTime;
+      varying vec2 steamUv;
+      varying float offset;
+      void main(){
+        float u=steamUv.x-.5,v=steamUv.y;
+        float t=steamTime*1.73+offset;
+        float phase=v*7.4-t;
+        float drift=.08*sin(phase)+.047*cos(1.6*phase+t*.13)+v*.09;
+        float width=.037+.086*v;
+        float wisp=(u-drift-.059)/width;
+        float second=(u-drift*.48+.091-.085*sin(phase*.7))/(width*.73);
+        float alpha=(exp(-wisp*wisp)+.62*exp(-second*second))*.31;
+        alpha*=smoothstep(0.,.135,v)*(1.-smoothstep(.2,1.,v))*(.75+.23*cos(phase*1.5));
+        gl_FragColor=vec4(.97,.955,.89,alpha);
+        #include <colorspace_fragment>
+      }`
+  });
+  const coffee=new T.MeshStandardMaterial({color:0x512615,roughness:.18});
+  function steam(x,h,z){
+    I('glowPlane',vapour,x,h+.135,z,.221,.278,1);
+  }
+  function espresso(x,h,z){
+    I('disc',m.porcelain,x,h+.008,z,.113,.016,.113);
+    I('linenRim',m.aqua,x,h+.017,z,.102,.102,.102,-pi/2);
+    I('disc',m.porcelain,x,h+.051,z,.05,.065,.05);
+    I('disc',m.brass,x,h+.077,z,.051,.005,.051);
+    I('disc',coffee,x,h+.084,z,.045,.004,.045);
+    I('linenRim',m.ochre,x,h+.087,z,.043,.043,.043,-pi/2);
+    I('handleLoop',m.porcelain,x+.052,h+.056,z,.023,.02,.023);
+    rod(m.silver,[x-.061,h+.019,z+.077],[x+.061,h+.019,z+.08],.004);
+    I('bud',m.silver,x+.056,h+.021,z+.08,.023,.005,.011);
+    steam(x,h+.087,z);
+  }
+  function spectacles(x,h,z){
+    for(const side of [-1,1]){
+      I('handleLoop',m.leather,x+.045*side,h+.008,z,.039,.033,.018,-pi/2);
+      I('lens',m.dark,x+.045*side,h+.007,z,.037,.033,.016,-pi/2);
+      rod(m.brass,[x+.084*side,h+.011,z],[x-.037*side,h+.013,z-.024],.003);
+      rod(m.leather,[x-.037*side,h+.013,z-.024],[x-.061*side,h+.017,z-.038],.004);
+    }
+    rod(m.brass,[x-.015,h+.009,z],[x+.015,h+.009,z],.003);
+  }
   function sconce(x,y,z,a=0) {
     box(m.brass,x,y,z,.16,.74,.07);
     cyl(m.glow,x,y,z+a*.066,.074,.49);
@@ -215,6 +298,20 @@ export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks}) {
     I('flute',m.crystal,gx,h+.085,gz,1,1,1);
     I('linenRim',m.porcelain,gx,h+.203,gz,.051,.051,.051,-pi/2);
     cyl(m.crystal,gx,h+.147,gz,.058,.052);
+    // Place one fresh espresso beside its saucer and a small loaf at the
+    // opposite setting. The glass and the candle stay clear of the spoon.
+    if(a===0){
+      espresso(x+.41,h+.002,z+.742);
+      I('disc',m.porcelain,x-.695,h+.008,z-.384,.141,.016,.141);
+      for(const j of [-1,1]){
+        I('sphere',m.ochre,x-.695+j*.042,h+.049,z-.391,.043,.042,.092,0,.21,0);
+        for(const along of [-.032,.028]){
+          const cx=x-.695+j*.042+along*.15;
+          rod(m.linen,[cx-.019,h+.085,z-.39+along],[cx+.02,h+.085,z-.4+along],.003);
+        }
+      }
+      I('disc',m.ochre,gx,h+.145,gz,.053,.056,.053);
+    }
     if(withMenu) {
       const tx=x-.439*c+.7*s,tz=z+.439*s+.7*c;
       piece(m.cream,-.439,.006,.7,.231,.012,.329);
@@ -258,6 +355,7 @@ export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks}) {
       paper(ticket,x+.265,p+.822,z+.089,.296,.133,.117);
       rod(m.brass,[x+.52,p+.837,z+.094],[x+.415,p+.837,z-.21],.013);
       deskLamp(x-.837,p+.81,z-.19);
+      spectacles(x+.582,p+.818,z+.151);
       for(let j=0;j<3;j++)box([m.red,m.cream,m.aqua][j],x+.821,p+.846+j*.072,z,.326,.072,.457);
       light.pool(x,p,z,2.2,1.18,.76);
     }
@@ -272,20 +370,22 @@ export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks}) {
     const x=s*7.4;
     light.pool(x,y,z,1.68,2.08,.87);
     light.pool(s*3.9,y,z-2.7,1.46,.784,.86);
-    light.pool(s*(outer-.63),y,z+3,1.22,.943,.66);
-    box(m.brass,s*(outer-.63),y+1.106,z+2.608,.021,2.13,.022);
-    for(const dx of [-.093,.093])cyl(m.brass,s*(outer-.63)+dx,y+1.106,z+2.57,.022,.212);
+    if(n!==353){
+      light.pool(s*(outer-.63),y,z+3,1.22,.943,.66);
+      box(m.brass,s*(outer-.63),y+1.106,z+2.608,.021,2.13,.022);
+      for(const dx of [-.093,.093])cyl(m.brass,s*(outer-.63)+dx,y+1.106,z+2.57,.022,.212);
+    }
     // Rosewood headboard with fluted detail and two warm reading lamps.
     for(const dx of [-.63,.63]){
       box(m.brass,x+dx,y+1.236,z-1.16,.02,.775,.022);
-      box(m.rosewood,x+dx,y+1.427,z-1.098,.146,.065,.174);
-      cyl(m.glow,x+dx,y+1.529,z-1.049,.074,.169);
+      if(n!==353)box(m.rosewood,x+dx,y+1.427,z-1.098,.146,.065,.174);
+      if(n!==353)cyl(m.glow,x+dx,y+1.529,z-1.049,.074,.169);
     }
     I('rounded',m.linen,x-.289,y+.907,z-.751,.677,.204,.369);
     I('rounded',m.linen,x+.405,y+.91,z-.77,.659,.207,.409);
     const deskX=s*3.9;
     deskLamp(deskX+s*.601,y+.76,z-2.76);
-    paper(ticket,deskX,y+.766,z-2.642,.368,.151,.06);
+    if(n!==353)paper(ticket,deskX,y+.766,z-2.642,.368,.151,.06);
     // A walnut valise, with leather straps and brass catches, on selected beds.
     if(n%3===2||n===353){
       const h=y+.849,cz=z+.608;
@@ -301,16 +401,7 @@ export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks}) {
     }else{
       for(const j of [0,1])I('rounded',m.linen,x,y+.891+.084*j,z+.63,.532,.08,.393);
     }
-    if(n===353){
-      for(const j of [0,1,2]){
-        const bx=deskX-.6+j*.103;
-        cyl([m.aqua,m.coral,m.glass][j],bx,y+.83,z-2.69,.044,.14);
-        cyl(m.brass,bx,y+.916,z-2.69,.022,.03);
-      }
-      for(const dx of [-1.33,1.33])box(m.rosewood,deskX+dx,y+1.41,z-4.35,.075,2.73,.056);
-      box(m.rosewood,deskX,y+1.81,z-4.35,1.75,1.315,.06);
-      box(m.silver,deskX,y+1.81,z-4.31,1.621,1.205,.036);
-    }
+
   }
   function promenade() {
     // Framed, slatted banquettes, brass heating grilles and ceiling coves.
@@ -366,7 +457,19 @@ export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks}) {
       let i=0;
       for(let zz=z-length/2;zz<=z+length/2;zz+=3.5){
         if(y===l&&s<0&&i===0){i++;continue;}
-        loungeChair(s*(width/2+2.1),y,zz,(i++)%2===0);
+        const cx=s*(width/2+2.1),n=i++;
+      loungeChair(cx,y,zz,n%2===0);
+      if(n%2===0){
+        // The rolled towel supports sunglasses, a book and a page marker.
+        spectacles(cx+.123,y+.644,zz+.517);
+        I('rounded',m.dark,cx-.173,y+.658,zz+.5,.195,.042,.279,0,.12);
+        I('rounded',m.linen,cx-.173,y+.681,zz+.5,.187,.022,.271,0,.12);
+        I('rounded',m.coral,cx-.173,y+.696,zz+.5,.195,.009,.279,0,.12);
+        box(m.brass,cx-.173,y+.702,zz+.483,.101,.003,.034);
+      }else{
+        // A folded newspaper, with its upper corner catching the breeze.
+        paper(newspaper,cx,y+.501,zz+.374,.388,.47,.114);
+      }
       }
     }
   }
@@ -441,7 +544,9 @@ export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks}) {
       cyl(m.porcelain,x+.331,y+.546,z-.137,.117,.014);
       cyl(m.porcelain,x+.331,y+.59,z-.137,.06,.078);
       cyl(m.leather,x+.331,y+.632,z-.137,.054,.008);
-      box(m.porcelain,x+.403,y+.599,z-.137,.044,.045,.019);
+      I('handleLoop',m.porcelain,x+.395,y+.596,z-.137,.024,.021,.023);
+      steam(x+.331,y+.637,z-.137);
+      spectacles(x-.269,y+.546,z+.156);
       paper(ticket,x-.265,y+.543,z-.212,.245,.103,pi+.276);
     }
     // Small lighting pools in the foyer seating area and next to the bar.

@@ -14,6 +14,7 @@
   <link rel="stylesheet" href="./crossing.css?v=walk1">
   <link rel="stylesheet" href="./life.css">
   <link rel="stylesheet" href="./diversions.css">
+  <link rel="stylesheet" href="./cabina.css">
 </head>
 <body>
   <canvas id="world" aria-label="First-person view aboard Leonardo da Vinci" tabindex="0"></canvas>
@@ -50,8 +51,9 @@
   <div id="hud" hidden>
     <header>
       <div id="place"><span id="deckLabel" class="eyebrow">Ponte Passeggiata</span><div id="roomLabel">The promenade</div><p id="roomDescription">A quiet passage beside the Atlantic</p></div>
-      <nav aria-label="Voyage controls"><button id="goHome" data-no-translate><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9v12h5v-7h4v7h5V9"/></svg><span id="homeLabel">Menu</span></button><button id="journeyButton" hidden title="My voyage (J)" aria-label="My voyage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 1h8v6H8zM8 12l2 2 5-5M8 18h8"/></svg><span>My voyage</span></button><button id="guideButton" title="Deck guide (M)" aria-label="Deck guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></svg><span>Deck guide</span></button><button id="settingsButton" title="Time and sound (P)" aria-label="Time & sound"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Time & sound</span></button></nav>
+      <nav aria-label="Voyage controls"><button id="goHome" data-no-translate><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9v12h5v-7h4v7h5V9"/></svg><span id="homeLabel">Menu</span></button><button id="strollButton" data-no-translate hidden></button><button id="suiteButton" data-no-translate hidden></button><button id="journeyButton" hidden title="My voyage (J)" aria-label="My voyage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 1h8v6H8zM8 12l2 2 5-5M8 18h8"/></svg><span>My voyage</span></button><button id="guideButton" title="Deck guide (M)" aria-label="Deck guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></svg><span>Deck guide</span></button><button id="settingsButton" title="Time and sound (P)" aria-label="Time & sound"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Time & sound</span></button></nav>
     </header>
+    <div id="strollControls" data-no-translate hidden><span id="strollName"></span><button id="strollPause"></button><button id="strollEnd"></button></div>
     <div id="crosshair" aria-hidden="true"></div>
     <div id="horizonLabel"><span class="sun-dot" aria-hidden="true"></span><span id="lightLabel">Atlantic afternoon</span><span id="flowLabel">The light moves slowly</span></div>
     <div id="keys"><kbd>W A S D</kbd> walk <span>·</span> drag to look <span>·</span> <kbd>F</kbd> mouse look <span>·</span> <kbd>M</kbd> deck guide</div>
@@ -96,6 +98,7 @@
         <div class="setting-row"><label for="danceMusic" id="danceText"></label><input type="checkbox" id="danceMusic" role="switch"></div>
         <p class="note" id="danceNote"></p>
         <button id="takeMeDancing"></button>
+        <button id="radioStop" data-no-translate hidden></button>
         <p class="note" id="audioStatus">Ocean wash outside; soft turbine and ventilation sounds within.</p>
         <hr>
         <div id="walkOptions"><div class="setting-row"><label for="factsEnabled">Facts as you explore</label><input id="factsEnabled" type="checkbox" role="switch"></div>
@@ -111,8 +114,10 @@
         <div class="panel-actions"><button id="fullscreenButton">Full screen</button><button id="hideControlsButton">Hide controls</button><button id="returnWelcome">Title screen</button></div>
         <p class="note">Your location and preferences are saved on this device. The camera stays steady while you walk.</p>
       </div>
+      <div id="suitePanel" data-no-translate hidden></div>
       <div id="guidePanel" hidden>
         <p class="panel-intro">Seven decks to wander. Follow the stairs, or choose a place to begin.</p>
+        <div id="specialPlaces" data-no-translate><button id="guideStroll"></button><button id="guideSuite"></button></div>
         <div id="guideOptions"><button id="restartWalk" data-no-translate></button><button id="storiesButton" title="Ship stories & menus (N)" aria-label="Ship stories and menus">Stories &amp; menus</button></div><div id="deckMap" aria-label="Schematic ship deck guide"></div>
         <details id="viewTour"><summary id="seatTitle"></summary><div id="seatList"></div></details><div id="destinationList"></div>
         <p class="note">Bow is forward; the three pool terraces step down toward the stern. Room names appear as you enter. The diagram shows the deck order, not exact proportions.</p>
@@ -157,6 +162,6 @@
     <div id="tr-deck" hidden></div>
   </section>
   <section id="error" hidden role="alert"><h2>A little trouble coming aboard</h2><p id="errorMessage"></p><button onclick="location.reload()">Try again</button></section>
-  <script type="module" src="./main.js?v=walk2"></script>
+  <script type="module" src="./main.js?v=vita1"></script>
 </body>
 </html>

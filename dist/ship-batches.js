@@ -51,12 +51,15 @@ export function fitOut(root,batches,mats) {
     const vh=Math.hypot(v,1),hh=Math.hypot(h,1);
     const x=eye.x,y=eye.y,z=eye.z;
     const panorama=Math.abs(x)>15||y>29;
+    const in353=x>1.9&&x<11&&y<7.77&&y>4.39&&Math.abs(z+56)<4.5;
     const outside=panorama||Math.abs(x)>9.8||y>24.5||(y>18&&z>39)||(y>15&&z>75)||z< -72||z>95;
     for(const panel of panels)panel.visible=Math.abs(panel.position.y-y)<4.8&&Math.abs(panel.position.z-z)<(low?21:35)&&!panorama;
     for(const {mesh,source,extents:e,order} of displayed) {
       let count=0,changed=false;
       const dst=mesh.instanceMatrix.array;
       for(let i=0;i<e.length;i+=8) {
+        // Exterior decorative ports must not hang in the view through 353.
+        if(in353&&e[i]>12.8&&e[i+1]<8&&e[i+1]>4)continue;
         const level=e[i+5],significant=level===2;
         const dy=Math.abs(e[i+1]-y)-e[i+3],dz=Math.abs(e[i+2]-z)-e[i+4];
         const silhouette=outside && significant && (e[i+6]||e[i+7]>2.5);

@@ -3,7 +3,7 @@ import {mountLife} from './life.js';
 import {mountDiversion,resetDiversions} from './diversions.js';
 import {route,photoRecords,sourceFor,licenseFor,ccName} from './crossing-data.js';
 import {createStage} from './crossing-stage.js';
-import {crossingsAudio} from './crossing-sound.js';
+import {crossingsAudio} from './crossing-sound.js?v=vita1';
 import {clockText} from './ocean-clock.js';
 import {passengerNews} from './passenger-news.js';
 
@@ -357,6 +357,14 @@ export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPor
         [...panoramas.filter(a=>a!==place).map(r=>btn(r[2],()=>show(r[1]))),zoom(),btn(L('My postcard','La mia cartolina'),album,'tr-main')],8.5,album);
     };
     show(fraction);
+    const farewell='Ogni viaggio finisce, ma i ricordi restano.';
+    const text=deck.querySelector('.tr-scene-copy p');
+    text.textContent=it?farewell:farewell+'  ·  Every journey ends, but the memories remain.';
+    text.classList.add('cv-farewell');
+    const goodbye='Signore e signori, benvenuti a New York. Il comandante e l’equipaggio vi ringraziano per aver viaggiato con noi. '+farewell;
+    if($('shipAnnouncements').checked)score.speak(goodbye,'it-IT');
+    if(window.speechSynthesis)deck.querySelector('.tr-actions').append(btn(L('Hear the farewell','Ascolta il saluto'),()=>{mute(false);score.speak(goodbye,'it-IT')}));
+
   }
   function album(){
     tidy();part='album';titlebar();skip.hidden=true;
