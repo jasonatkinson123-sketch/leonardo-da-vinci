@@ -64,9 +64,9 @@ Afternoon to night|Dal pomeriggio alla notte
 24 minutes|24 minuti
 One hour|Un’ora
 Night lingers until you choose another time.|La notte continua finché non scegli un altro momento.
-Ocean & room ambience|Suoni del mare e della nave
+Sound level|Volume
 Quiet mode|Silenzioso
-Ocean wash outside; soft turbine and ventilation sounds within.|Fuori, lo sciabordio del mare. Dentro, il lieve ronzio delle turbine e della ventilazione.
+Ocean waves and Italian music.|Le onde del mare e la musica italiana.
 Facts as you explore|Curiosità durante la visita
 Time to read|Tempo per leggere
 Comfortable|Normale
@@ -95,7 +95,6 @@ All stories|Tutte le storie
 Search stories and menus|Cerca fra le storie e i menù
 Find a room, dish, or detail…|Cerca una sala, un piatto, una curiosità…
 The cards summarize period sources. Menu selections carry their original dates; they do not claim to be the menu for this imagined voyage. New wayfinding signs are designed for this walkthrough.|Le schede riassumono fonti d’epoca. I menù riportano le date originali e offrono esempi della cucina di bordo in diverse traversate. La segnaletica è stata creata per questa visita.
-Read to me|Leggi ad alta voce
 Larger text|Testo più grande
 Save & explore freely|Salva ed esplora
 Your place is saved. Come back whenever you like.|Abbiamo salvato la tua posizione. Torna quando vuoi.
@@ -110,7 +109,7 @@ Shipyard drawing catalog · ANB|Catalogo dei disegni del cantiere · ANB
 Historical archive · Fondazione Ansaldo|Archivio storico · Fondazione Ansaldo
 Contemporary interiors · Interiors magazine|Gli interni dell’epoca · Rivista Interiors
 A little voyage:|Un piccolo viaggio.
-visit eight places, collect eight keepsakes, and enjoy two short questions at each stop. Choose “Take me there” for easy travel, or walk yourself. Hints, revealed answers, larger text, and optional reading aloud are available. Allow about 20 minutes, with no time limit.|Visita otto luoghi, raccogli otto ricordi e rispondi a due brevi domande per tappa. Scegli «Portami lì» per spostarti direttamente o vai a piedi. Puoi chiedere un aiuto, vedere la risposta, ingrandire il testo o ascoltarne la lettura. Calcola circa 20 minuti, senza limiti di tempo.
+visit eight places, collect eight keepsakes, and enjoy two short questions at each stop. Choose “Take me there” for easy travel, or walk yourself. Hints, revealed answers and larger text are available. Allow about 20 minutes, with no time limit.|Visita otto luoghi, raccogli otto ricordi e rispondi a due brevi domande per tappa. Scegli «Portami lì» per spostarti direttamente o vai a piedi. Puoi chiedere un aiuto, vedere la risposta e ingrandire il testo. Calcola circa 20 minuti, senza limiti di tempo.
 On a computer:|Dal computer
 Walk with W A S D or the arrow keys. Drag to look around, or press F for mouse look and Esc to release. M opens the deck guide, N opens stories and menus, and P opens time and sound. During the quiz, J opens your voyage.|Cammina con W A S D o con i tasti freccia. Trascina per guardarti intorno o premi F per orientarti con il mouse ed Esc per liberare il puntatore. M apre la guida ai ponti, N le storie e i menù e P le impostazioni di luce e suoni. Durante il quiz, J apre il tuo viaggio.
 On a phone or tablet:|Dal telefono o dal tablet
@@ -158,8 +157,6 @@ No matching stories. Try a room, dish, or another word.|Nessun risultato. Prova 
 Your discoveries will collect here as you explore.|Qui troverai le storie scoperte durante la visita.
 Try All stories or Menus to keep browsing.|Scegli «Tutte le storie» o «Menù» per continuare.
 Historical sources|Fonti storiche
-Stop reading|Interrompi la lettura
-Reading aloud is unavailable here. You can read everything on this card.|La lettura ad alta voce non è disponibile. Trovi tutto il testo sulla scheda.
 Your voyage album is complete|Il tuo album è completo
 Your keepsake album|Il tuo album dei ricordi
 Eight places, eight keepsakes, and a little more of the ship’s story. Stay beside the ocean for as long as you like.|Otto tappe, otto ricordi e tante storie della nave. Resta a guardare il mare quanto vuoi.

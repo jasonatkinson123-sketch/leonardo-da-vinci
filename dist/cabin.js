@@ -1,5 +1,5 @@
 import {italian as it} from './locale.js';
-import {memories,stations} from './ship-radio.js';
+import {memories,stations} from './ship-radio.js?v=touch1';
 import {walks} from './stroll.js';
 import * as T from './vendor/three.module.js';
 const L=(e,i)=>it?i:e;
@@ -68,7 +68,7 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
       b.append(el('strong','',name),el('span','',L(en,ita)));keys.append(b)
     }
     controls.append(keys,power);
-    root.append(controls,display,bar,short(L('Original programmes. Speech uses your device’s Italian voice.','Programmi originali. Le voci in italiano sono quelle del dispositivo.')));
+    root.append(controls,display,bar,short(L('Music follows you on your walk. Bologna and Bordo also offer stories to read.','La musica ti accompagna durante la passeggiata. Su Bologna e Bordo trovi anche storie da leggere.')));
     const update=()=>{
       if(page!=='radio')return;
       const n=radio.station,on=n>=0;
@@ -84,21 +84,18 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
   }
   function album(){
     const book=el('div','cv-book'),plate=el('div','cv-plate'),copy=el('div','cv-story');
-    const number=el('div','cv-no'),heading=el('h3',''),story=el('p',''),status=short('');
+    const number=el('div','cv-no'),heading=el('h3',''),story=el('p','');
     copy.setAttribute('aria-live','polite');plate.setAttribute('role','img');
-    const read=button(L('Listen in Italian','Ascolta in italiano'),()=>{
-      status.textContent=radio.listen(slide)?'':L('Check the sound level and Italian voice on this device.','Controlla il volume e la voce italiana sul dispositivo.')
-    });
     const show=(step)=>{
-      if(step){radio.interrupt();foley.play('paper');slide=(slide+step+memories.length)%memories.length;guest.slide=slide;save()}
+      if(step){foley.play('paper');slide=(slide+step+memories.length)%memories.length;guest.slide=slide;save()}
       const [en,ita,bodyEn,bodyIt]=memories[slide];
       plate.style.backgroundPosition=(slide%3*50)+'% '+(slide>2?100:0)+'%';
       plate.setAttribute('aria-label',L(en,ita));number.textContent='BOLOGNA   ·   0'+(slide+1)+'  /  06';
-      heading.textContent=L(en,ita);story.textContent=L(bodyEn,bodyIt);status.textContent='';
+      heading.textContent=L(en,ita);story.textContent=L(bodyEn,bodyIt);
     };
     const bar=el('div','cv-options');
     bar.append(button(L('← Previous','← Indietro'),()=>show(-1)),button(L('Next →','Avanti →'),()=>show(1)));
-    copy.append(number,heading,story,read,status);book.append(plate,copy);
+    copy.append(number,heading,story);book.append(plate,copy);
     root.append(book,bar,short(L('Illustrated scenes and imagined memories.','Scene illustrate e ricordi di fantasia.')));show(0)
   }
   function desk(){
@@ -156,7 +153,6 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
     root.append(list)
   }
   function render(id){
-    if(page==='album')radio.interrupt();
     radio.subscribe(()=>{});page=id;
     screen.dataset.suite=id;
     const home=id==='suite'||id==='stroll';
@@ -169,7 +165,6 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
     panel.scrollTop=0;$('closePanel').focus({preventScroll:true});redraw()
   }
   function close(){
-    if(page==='album')radio.interrupt();
     radio.subscribe(()=>{});page='';delete screen.dataset.suite;
   }
   function show(id='suite'){openPanel('suite');render(id)}
@@ -193,7 +188,8 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
       const radius=Math.min(110,Math.max(38,innerHeight*.23/d));
       if(distance<radius&&distance<score){best=a.id;score=distance}
     }
-    if(best)show(best);
+    if(!best)return false;
+    show(best);return true;
   }
   return {show,close,draw,pick,get visible(){return !!page},get atWindow(){return page==='porthole'}};
 }

@@ -101,6 +101,28 @@ export function createCompany(scene,camera,ship){
     group.add(rig.root);
     return entry.racks[suit]={rig,equip,p};
   }
+  // Keep opaque rendering except in narrow approach/exit bands. Mutating
+  // shared cloth or skin materials would fade the entire company together.
+  function soften(person,alpha){
+    if(alpha>=.999){
+      if(person.fading){for(const a of person.parts)a.mesh.material=a.solid;person.fading=false}
+      return;
+    }
+    if(!person.parts){
+      const blends=new Map();person.parts=[];
+      person.rig.root.traverse(mesh=>{
+        if(!mesh.isMesh)return;
+        const solid=mesh.material;
+        if(!blends.has(solid)){
+          const fade=solid.clone();
+          fade.transparent=true;fade.forceSinglePass=true;blends.set(solid,fade);
+        }
+        person.parts.push({mesh,solid,fade:blends.get(solid)});
+      });
+    }
+    person.fading=true;
+    for(const a of person.parts){a.fade.opacity=alpha*a.solid.opacity;a.mesh.material=a.fade}
+  }
   function update(elapsed,h,low,strolling=false){
     group.visible=!!level;
     for(const e of seen)e.current.rig.root.visible=false;
@@ -111,13 +133,18 @@ export function createCompany(scene,camera,ship){
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
     for(const e of cast){
       const {room,rec}=e;
-      if(Math.abs(cam.y-rec.y-1.4)>2.04||!onDuty(room,rec,h,level))continue;
+      const rise=Math.abs(cam.y-rec.y-1.4);
+      if(rise>2.86||!onDuty(room,rec,h,level))continue;
       const pos=positionAt(rec,time),dx=cam.x-pos.x,dz=cam.z-pos.z,d=Math.hypot(dx,dz);
-      if(d<(strolling?1.26:.77)||d>(low?25:33))continue;
+      const near=strolling?1.18:.65,far=low?26:34;
+      if(d<near||d>far)continue;
       sphere.center.set(pos.x,pos.y+.95,pos.z);
       if(!frustum.intersectsSphere(sphere))continue;
       const suit=+(room==='dining'&&h>=18.5);
       const {p,rig:r,equip}=e.current=e.racks[suit]||make(e,suit);
+      const ease=T.MathUtils.smoothstep;
+      const opacity=ease(d,near,near+.55)*ease(far-d,0,4)*ease(2.86-rise,0,1);
+      soften(e.current,opacity);
       r.root.visible=true;r.root.position.set(pos.x,pos.y,pos.z);r.root.rotation.y=pos.yaw;
       const a=rec.action==='walk'&&!pos.walking?'stand':rec.action;
       const phase=a==='waltz'?rec.phase+(rec.leader?0:Math.PI):e.index*2.31;
@@ -160,7 +187,19 @@ export function createCompany(scene,camera,ship){
     }
     return result;
   }
-  return {update,pick,reset(t){anchor=t},get density(){return level},
+  function occupied(x,y,z){
+    return !!level&&seen.some(e=>{
+      const r=e.current.rig.root.position;
+      return Math.abs(r.y-y)<.5&&Math.hypot(x-r.x,z-r.z)<.68;
+    });
+  }
+  function companions(){
+    return seen.map(({current:{p,rig}})=>{
+      const {x,y,z}=rig.root.position;
+      return {kind:'greetings',person:p,x,y:y+(p.seat?p.seat+.58:p.height*.78),z};
+    });
+  }
+  return {update,pick,occupied,companions,reset(t){anchor=t},get density(){return level},
     set density(n){if([0,1,2].includes(n)){level=n;try{localStorage.setItem(storage,String(n))}catch{}}}};
 }
 

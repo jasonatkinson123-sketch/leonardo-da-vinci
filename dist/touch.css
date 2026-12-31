@@ -1,0 +1,85 @@
+/* Show one invitation at the edge of the view. Object labels are opt-in. */
+#touchTools{display:flex;position:absolute;right:max(26px,env(safe-area-inset-right));bottom:max(80px,calc(env(safe-area-inset-bottom) + 56px));gap:9px}
+#touchTools button,#hud .point-label{background:#123644f5;color:#fff1d0;border:1px solid #f6dba1c4;font:600 1rem/1.25 system-ui;padding:10px 16px;min-height:49px;display:flex;align-items:center;gap:10px;box-shadow:0 2px 12px #0d273c4d}
+#touchTools svg{height:25px;width:23px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#touchTools #tableButton,#touchTools button:hover,#hud .point-label:hover{background:#ffe3b2;color:#102b39}
+#hud .point-label{position:absolute;transform:translate(-50%,-50%);max-width:145px;min-height:44px;padding:5px 10px;border-radius:6px;font-size:.92rem;gap:6px}
+#hud .point-label::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:#f2b95e;box-shadow:0 0 0 3px #f2b95e3d}
+#touchPoints{position:absolute;inset:0;pointer-events:none}
+:is(.clean,.fact-reading) #hud :is(#touchTools,#touchPoints),#hud:has(#touchTools:not([hidden])) #lookHint{display:none}
+#hud:has(#touchTools:not([hidden])) #atRest{bottom:144px}
+#overlay[data-touch] #panel{width:min(710px,100%);padding:clamp(16px,3vw,29px)}
+#overlay[data-touch=menu] #panel{width:min(854px,100%)}
+#overlay[data-touch=index] #panel{width:min(804px,100%)}
+#overlay[data-touch] :is(input,button,[tabindex],summary):focus-visible{outline:3px solid #e6a353;outline-offset:3px}
+#touchPanel{margin:0 0 22px;font:400 1rem/1.46 system-ui;color:#fff1d5}
+#touchPanel .touch-intro{color:#e1efeb;margin:0 0 16px;font-size:1.08rem}
+.touch-sub{color:#f5d39f;font:500 1.48rem/1.16 Georgia,serif;margin:24px 0 13px;padding-top:16px;border-top:1px solid #e0cfb055}
+.touch-list{display:grid;gap:9px;grid-template-columns:repeat(auto-fit,minmax(min(194px,100%),1fr))}
+#touchPanel .touch-tile{display:flex;align-items:center;text-align:left;gap:12px;padding:15px 13px;min-height:68px;color:#123643;background:#fff0d6;border:1px solid #f6d7a6;font:650 1.05rem/1.23 system-ui;letter-spacing:-.012em;border-radius:5px}
+#touchPanel .touch-tile:is([data-toy=tombola],[data-toy=menu],[data-toy=shuffle]){background:#ffdfa1}
+#touchPanel .touch-tile:is([data-toy=markers],[data-toy=hide]){background:#194253;color:#fff0d1}
+#touchPanel .touch-tile:is(:hover,:focus-visible){background:#b7e0da;color:#123643}
+.touch-glyph{flex:none;width:27px;display:flex;justify-content:center}
+.touch-glyph svg{width:100%;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#touchPanel .more-toys{margin:19px auto 2px;width:100%;min-height:49px;font-size:1.02rem}
+#chooseGame{justify-content:space-between}
+#welcome #chooseGame{font:650 1.1rem/1.35 system-ui;min-height:56px}
+.toy-stage{display:grid;gap:14px}
+#touchPanel .toy-caption{font:500 1.22rem/1.4 Georgia,serif;margin:0;text-align:center;color:#fff2d6}
+.toy-picture{border:3px solid #e9cc95;border-radius:7px;overflow:hidden;background:#c1ded3;user-select:none;-webkit-user-select:none;position:relative}
+.toy-picture:is([role=button],:has(.turn-wheel)){cursor:pointer}
+.toy-picture svg{width:100%;height:auto;display:block;transform-origin:50% 70%;transition:transform .32s ease}
+.toy-picture.sip svg{transform:translateY(6%) rotate(-6deg) scale(1.25)}
+.toy-picture .turn-wheel{transform-origin:0 0}
+.toy-picture .pa-needle{transform:rotate(var(--pa-angle))}
+.toy-duck{transition:transform .82s cubic-bezier(.17,.65,.17,1)}
+.toy-slider{width:100%;min-height:42px;margin:0;accent-color:#eabc6e}
+.toy-actions{display:flex;gap:9px;flex-wrap:wrap}
+#touchPanel .toy-action{background:#f9e2b8;color:#102e39;min-height:54px;flex:1 1 110px;font:620 1.06rem/1.28 system-ui;padding:12px}
+#touchPanel .toy-action:is(:hover,[aria-pressed=true]){background:#beebe2}
+.toy-paper{min-height:249px;background:#fff6dc;color:#173445;text-align:left;padding:clamp(16px,4vw,30px);box-shadow:inset 0 0 0 5px #fff6dc,inset 0 0 0 6px #bc975c}
+.toy-paper strong{display:block;font:italic 500 clamp(1.45rem,4vw,2.25rem)/1.2 Georgia,serif;text-align:center;border-bottom:3px double #97784c;padding-bottom:12px}
+#touchPanel .toy-paper h3{color:#933423;font:600 1.36rem/1.25 Georgia,serif;margin:.7em 0 .44em}
+#touchPanel .toy-paper p{color:#243741;font:400 1.12rem/1.52 system-ui}
+.toy-paper small{font:500 .96rem/1.45 system-ui}
+.ticket-slip{text-align:center}
+.stamps{display:flex;gap:7px;justify-content:space-evenly}
+.stamps>div{width:28%;aspect-ratio:1;border:1px dashed #bb9f72;display:grid;place-items:center;max-width:103px}
+.stamps span{display:grid;place-items:center;aspect-ratio:1;width:100%;border-radius:50%;border:4px double currentColor;font:800 clamp(.78rem,2.3vw,1rem)/1.22 system-ui;color:#963e31;padding:3px}
+.stamps>div:nth-child(2) span{color:#266f66}
+.toy-keys{display:flex;background:#1c2427;padding:8% 4% 4%;gap:2px}
+#touchPanel .toy-key{flex:1;position:relative;aspect-ratio:1/3;padding:0;min-width:0;background:#fff2dc;border-radius:0 0 5px 5px;border:1px solid #dfc8a7;box-shadow:inset 0 -8px #cabea5}
+#touchPanel .toy-key:not(:nth-child(3)):not(:nth-child(7)):not(:last-child)::after{content:"";position:absolute;right:-32%;top:0;width:60%;height:61%;background:#192025;box-shadow:inset 0 -8px #383432,2px 5px 3px #31201c55;z-index:2;border-radius:0 0 4px 4px}
+#touchPanel .toy-key:is(.down,:hover){background:#efb665;box-shadow:inset 0 -3px #bc8a49}
+@media(prefers-reduced-motion:no-preference){
+ .play-once>*,.stamps span{animation:place-object .32s ease-out}
+ @keyframes place-object{from{translate:0 7px;scale:.97}to{translate:0 0;scale:1}}
+}
+@media(prefers-reduced-motion:reduce){.toy-picture svg,.toy-duck{transition:none}}
+@media(pointer:coarse),(max-width:760px){
+ #touchTools{bottom:max(46px,calc(env(safe-area-inset-bottom) + 38px));right:max(14px,env(safe-area-inset-right))}
+ #touchTools button{padding:9px 12px;min-height:48px;font-size:.98rem}
+ #touchTools #tableButton{min-width:73px;justify-content:center}
+ #hud:has(#touchTools:not([hidden])) #atRest{bottom:124px}
+}
+@media(max-width:540px){
+ #touchTools{flex-direction:column;align-items:end;gap:6px}
+ .touch-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ #touchPanel .touch-tile{gap:6px;flex-direction:column;text-align:center;justify-content:center;font-size:1rem;padding:12px 6px}
+ .touch-sub{margin:16px 0 12px;padding-top:12px}
+ #hud:has(#touchTools:not([hidden])) #atRest{bottom:180px}
+}
+@media(max-height:510px) and (orientation:landscape){
+ #overlay[data-touch] #panel{padding:12px 17px}
+ #overlay[data-touch] .panel-head{margin-bottom:10px}
+ #overlay[data-touch] #panelTitle{font-size:1.48rem}
+ #overlay[data-touch] #panelKicker{display:none}
+ .toy-stage{grid-template-columns:1.24fr 1fr;align-items:center;gap:10px}
+ .toy-picture{grid-row:1/4}
+ .toy-actions{align-self:start}
+ .toy-stage:has(.toy-paper){display:flex;flex-direction:column}
+ #touchPanel .toy-action{min-height:46px;padding:9px}
+ #touchTools{bottom:max(28px,env(safe-area-inset-bottom))}
+}
+

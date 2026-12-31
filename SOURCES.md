@@ -96,7 +96,7 @@ The artifacts below are period publications; the present-day sales descriptions 
 
 ## Original sound assets
 
-Two original environmental ambience takes were generated with OpenAI Sound for this project: calm ocean wash alongside a moving liner, and quiet indoor ventilation with distant smooth machinery. Neither prompt requests music or voices. The originals and matching continuation data are preserved separately. The game assets are level-adjusted MP3 copies with prepared circular crossfades; entering rooms gradually reduces and filters the exterior water while introducing a sheltered room tone. These are atmospheric sound designs, not authentic recordings of the historical ship.
+Two original ambience tracks were generated with OpenAI Sound for this project. The game plays the ocean wash with a gentle transition to quieter, filtered water indoors. The indoor ventilation recording remains in the project archive. These are atmospheric sound designs. The originals and matching continuation data are preserved separately.
 
 Audio files were checked for decoding, duration, signal levels, and continuity. Auditory review was unavailable in the execution environment.
 
@@ -125,13 +125,13 @@ The eight-stop activity uses the existing source-linked facts and menu examples 
 
 New material patterns, furniture shapes, table settings, flower arrangements, palms, sconces and souvenir plinths are original interpretation. The broad room arrangement and historically supported material cues described above remain the basis of the model; the decorations do not claim documentary accuracy.
 
-Large readable text, generous controls, optional spoken text, untimed questions and easy travel are design choices for a gentle adult experience. Relevant accessibility references are the W3C older-users overview (https://www.w3.org/WAI/older-users/) and enhanced target-size guidance (https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html). These inform the design; they do not constitute a claim of a completed WCAG conformance audit.
+Large readable text, generous controls, untimed questions and easy travel are design choices for a gentle adult experience. Relevant accessibility references are the W3C older-users overview (https://www.w3.org/WAI/older-users/) and enhanced target-size guidance (https://www.w3.org/WAI/WCAG22/Understanding/target-size-enhanced.html). These inform the design; they do not constitute a claim of a completed WCAG conformance audit.
 
 ## Life on board
 
 The illustrated cover, three scenes in the voyage album, Riviera mosaic and plates of food are new AI-generated interpretations. The deck views are real-time renders of the model. The ticket, newspaper, cabin, correspondence and meal activities imagine a passenger’s day. Personal choices are saved in the browser. The shipboard newspaper links to its sources and identifies references to other vessels and years. The historical comparison in Stories & menus links to the original museum records. The additional photo album identifies each original and its license.
 
-The optional bar and ballroom instrumental was made for this game with OpenAI Sound. Onboard effects use synthesized audio. Optional announcements in Italian and reading assistance use voices provided by the browser or operating system. These additions are creative sound design. The original ocean and interior ambience remains available.
+The bar and ballroom instrumental was made for this game with OpenAI Sound. The default soundtrack combines the ocean with the ship’s instrumental recordings. Players can enable extra sound effects in settings. All dialogue is written.
 
 ## La Traversata
 
@@ -139,7 +139,7 @@ A separate 20-stop programme adds an imaginary day, night and arrival. The clock
 
 The letter, broadcasts, diary, cabin contents and postcard texts are fictional. The game uses the documented menus above alongside imagined choices, with menu dates and sources provided in the activity. The [1961 Italian Line sailing brochure](https://digitalcommons.usm.maine.edu/oml-morse-collection-gallery/1752/) is part of the Norman H. Morse Ocean Liner Collection. Period fare, luggage and family stories link to the individual sources in the shipboard bulletin.
 
-The Italian travel panels, cabin details, dinner illustrations and arrival postcard are new AI illustrations. The cinema is a silent illustrated travelogue. The new waltz, foxtrot and arrival music are original instrumentals made for this game with OpenAI Sound. All audio files are hosted with the game. Optional speech uses the browser’s available voices. The game saves personal writing and progress locally in the current browser.
+The Italian travel panels, cabin details, dinner illustrations and arrival postcard are new AI illustrations. The cinema is a silent illustrated travelogue. The new waltz, foxtrot and arrival music are original instrumentals made for this game with OpenAI Sound. All audio files are hosted with the game. The game saves personal writing and progress locally in the current browser.
 
 ### Photographic credits
 
@@ -158,10 +158,14 @@ Each photograph below was resized and converted to WebP for the game. The licens
 
 Cabin 353 is an imagined passenger room. Its furnishings and the Sunday in Bologna album are original recreations inspired by the period. The six illustrations in `assets/bologna.webp` were created for the project with OpenAI image generation. Their short stories are fictional. The writing desk and luggage tag save text in the passenger's browser only. Downloading a letter creates a local text file.
 
-The four radio stations are fictional. Radio Musica uses the ship's original dance recordings. Radio Notte plays *L’ultima luce*, a new solo piano recording made for this project with OpenAI Sound. The background dining-room ambience was also made with OpenAI Sound. Radio Bologna and Radio Bordo display the script in the selected language and request Italian narration from the device where supported.
+The four radio stations are fictional. Radio Musica uses the ship's original dance recordings. Radio Notte plays *L’ultima luce*, a new solo piano recording made for this project with OpenAI Sound. The background dining-room ambience was also made with OpenAI Sound. Radio Bologna and Radio Bordo offer written stories in the selected language alongside instrumental music.
 
 The walking routes use the game's reconstructed decks. The passing ship, wildlife, ocean light, atmospheric effects, tugboats and ferry traffic are scenic interpretations. The arrival sequence compresses time and distance for viewing from the ship. The layout and timing of New York Harbor are approximate.
 
 ## Life aboard
 
-The fifty named travellers and crew, the schedule, dialogue and dances are fictional. Their articulated figures, clothes, instruments and other props are original procedural models. The eight programme views use the existing ship and clock. Conversations draw on the illustrated Sunday in Bologna album, with optional Italian speech provided by the listener’s device. The ballroom uses the project's original music library.
+The fifty named travellers and crew, the schedule, dialogue and dances are fictional. Their articulated figures, clothes, instruments and other props are original procedural models. The eight programme views use the existing ship and clock. Conversations draw on the illustrated Sunday in Bologna album. The ballroom uses the project's original music library.
+
+## Touch & play
+
+The three dining rooms offer selections from the dated menus listed above. The illustrations, table companions’ orders and exchanges over dessert are imagined for the game. The toys, Captain Gino, games and movable objects are original additions to the reconstructed ship.

@@ -1,6 +1,6 @@
 import {italian} from './locale.js';
 import {vistas} from './passenger-places.js';
-import {memories} from './ship-radio.js';
+import {memories} from './ship-radio.js?v=touch1';
 
 const L=(en,it)=>italian?it:en,$=id=>document.getElementById(id);
 const moments=[
@@ -30,7 +30,7 @@ function illustration(hour){
   const path=document.createElementNS(svg.namespaceURI,'path');
   path.setAttribute('d',motifs[hour]);svg.append(path);return svg;
 }
-// Fictional passengers. Each greeting can be read without a speech engine.
+// Fictional passengers and their written greetings.
 const greetings={
   welcome:['Elena','Benvenuti a bordo! Venga, da qui si vede il mare fino all’orizzonte.','Welcome aboard! Come over here. You can see clear to the horizon.'],
   'window-reader':['Ada','Sa che da quando siamo partiti sono sempre alla stessa pagina? Continuo a guardare il mare.','I’ve been on this page since we sailed. I keep looking out at the sea.'],
@@ -91,12 +91,11 @@ function node(tag,text,cls){
 function button(label,action,cls){
   const b=node('button',label,cls);b.type='button';b.onclick=action;return b;
 }
-export function installEncounters({company,openPanel,visit,audio,foley,radio,redraw}){
+export function installEncounters({company,openPanel,visit,foley,redraw,order}){
   const panel=$('companyPanel'),prefs=[$('passengerCount'),$('peopleSetting')];
   const title=L('Today’s programme','Programma di oggi');
   const countLabel=L('Passengers and crew','Passeggeri ed equipaggio');
   const intro=L('Tap a person nearby to say hello, or just walk on.','Tocca una persona vicina per salutarla, oppure continua la passeggiata.');
-  let voice=null;
   $('oceanWelcome').textContent=L('The Atlantic at your own pace.','L’Atlantico, con calma.');
   $('oceanAbout').textContent=L('Choose an empty ship or share the voyage with a cast of fictional passengers and crew.','Puoi viaggiare in solitudine o in compagnia di passeggeri e membri dell’equipaggio immaginari.');
   $('peopleLabel').textContent=countLabel;$('peopleHint').textContent=intro;
@@ -139,56 +138,38 @@ export function installEncounters({company,openPanel,visit,audio,foley,radio,red
     select.id='programmeDensity';setup(select);info.id='programmeInfo';
     line.append(select,info);panel.append(line,list,note);explain();
   }
-  function silence(){
-    if(voice){voice=null;window.speechSynthesis?.cancel()}
-  }
-  function listen(copy,status){
-    silence();
-    const synth=window.speechSynthesis;
-    const fallback=()=>{status.textContent=L('Italian speech is unavailable on this device.','La voce italiana non è disponibile su questo dispositivo.')};
-    if(audio.muted||!audio.volume){status.textContent=L('Turn up the sound in Time & sound.','Riattiva l’audio in Luce e suoni.');return}
-    if(!synth||!window.SpeechSynthesisUtterance){fallback();return}
-    try{
-      radio.interrupt();foley.cancel();
-      const utter=new window.SpeechSynthesisUtterance(copy);
-      utter.lang='it-IT';utter.rate=.87;utter.volume=Math.min(1,audio.volume*1.35);
-      const v=synth.getVoices().find(v=>/^it[-_]/i.test(v.lang));if(v)utter.voice=v;
-      utter.onend=()=>{if(voice===utter)voice=null};
-      utter.onerror=()=>{if(voice===utter){voice=null;fallback()}};
-      voice=utter;synth.speak(voice);
-    }catch{fallback()}
-  }
   function meet(p,x=innerWidth/2){
     const [name,it,en]=greetings[p.key];
     const role=p.key==='welcome'?L('Ship’s hostess','Assistente di bordo'):p.role==='passenger'&&p.female?L('Passenger','Passeggera'):L(...roles[p.role]);
     show(role,name);
     $('overlay').dataset.company=x<innerWidth/2?'right':'left';
-    const card=node('div',null,'encounter'),line=node('blockquote'),translation=node('p'),options=node('div',null,'encounterOptions'),status=node('p');
-    line.lang='it';translation.hidden=italian;status.setAttribute('role','status');
+    const card=node('div',null,'encounter'),line=node('blockquote'),translation=node('p'),options=node('div',null,'encounterOptions');
+    line.lang='it';translation.hidden=italian;line.tabIndex=-1;
     function say(original,sub){
-      silence();status.textContent='';line.textContent='«'+original+'»';translation.textContent=sub;
-      options.replaceChildren(button(L('Listen in Italian','Ascolta'),()=>listen(original,status),'hearGreeting'));
+      line.textContent='«'+original+'»';translation.textContent=sub;
+      options.replaceChildren();options.hidden=true;
     }
     say(it,en);
-    card.append(line,translation);panel.append(card,options,status);
+    card.append(line,translation);panel.append(card,options);
     const index=fragments[p.key];
     if(index!==undefined){
-      options.append(button(L('Tell me about Bologna','Mi racconta di Bologna?'),()=>{
+      options.hidden=false;options.append(button(L('Tell me about Bologna','Mi racconta di Bologna?'),()=>{
         const m=memories[index],plate=node('div',null,'cv-plate');
         plate.style.backgroundPosition=(index%3)*50+'% '+(index<3?0:100)+'%';
         plate.setAttribute('role','img');plate.setAttribute('aria-label',L(m[0],m[1]));
-        card.prepend(plate);say(m[3],m[2]);options.firstChild.focus();
+        card.prepend(plate);say(m[3],m[2]);line.focus();
       },'reply'));
     }else if(['waiter','bartender'].includes(p.role)){
-      options.append(button(L('An espresso, please','Un espresso, grazie'),()=>{
+      options.hidden=false;options.append(button(L('An espresso, please','Un espresso, grazie'),()=>{
         foley.play('cup');
         say('Ecco il caffè. Lo zucchero è qui, se ne vuole.','Here’s your coffee. The sugar is right here, if you’d like some.');
-        card.prepend(node('div',null,'espresso'));options.firstChild.focus();
+        card.prepend(node('div',null,'espresso'));line.focus();
       },'reply'));
     }
+    if(order&&p.room==='dining'){
+      const dish=button(p.role==='waiter'?L('May I see the menu?','Posso vedere il menù?'):L('What are you having?','Che cosa ha scelto?'),()=>order(p.key),'reply');
+      panel.append(dish);
+    }
   }
-  window.addEventListener('pagehide',silence);window.addEventListener('blur',silence);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()});
-  return {meet,close(){silence();delete $('overlay').dataset.company}};
+  return {meet,close(){delete $('overlay').dataset.company}};
 }
-

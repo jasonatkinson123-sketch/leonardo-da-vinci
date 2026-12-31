@@ -22,7 +22,7 @@ const stops=Object.keys(views).slice(0,8);
 const zones={foyer:'foyer',dining:'dining',bar:'firstbar',reading:'library',cabin:'cabins',portofino:'portofino',binoculars:'bridge',pool:'pool',wake:'touristpool',promenade:'promenade',ballroom:'ballroom',helm:'bridge',stern:'pool'};
 const pair={wake:'pool',pool:'wake',binoculars:'helm',helm:'binoculars'};
 export function createViews({camera,clearMovement,closePanel,redraw,returnJourney,resetLight,travel}){
-  let view=null,composed=null,reopen=false,finale=false,held=false,angle=0,tilt=0,baseYaw=0,basePitch=0;
+  let seat=null,view=null,composed=null,reopen=false,finale=false,held=false,angle=0,tilt=0,baseYaw=0,basePitch=0;
   const fov=camera.fov;
   const orientation=key=>{
     const [eye,aim]=views[key];
@@ -31,9 +31,14 @@ export function createViews({camera,clearMovement,closePanel,redraw,returnJourne
   };
   function setFov(v){if(camera.fov!==v){camera.fov=v;camera.updateProjectionMatrix()}}
   function present(key){
-    view=key;orientation(key);redraw();
+    $('seatMenu').hidden=true;
+    view=key;
+    if(seat&&key==='seat'){
+      baseYaw=seat.yaw;basePitch=seat.pitch;angle=tilt=0;
+    }else orientation(key);
+    redraw();
     document.body.classList.add('seated');
-    document.body.classList.toggle('optics',key==='binoculars');
+    document.body.classList.toggle('optics',key==='binoculars'||!!seat?.optics);
     $('seated').hidden=false;
     $('backFromSeat').textContent=reopen?L('Continue this visit','Continua la visita'):L('Stand up','Alzati');
     $('swapView').hidden=!pair[key];if(pair[key])$('swapView').textContent=views[pair[key]][2];
@@ -52,7 +57,7 @@ export function createViews({camera,clearMovement,closePanel,redraw,returnJourne
   }
   function stop(back=false){
     if(!view)return;
-    view=null;finale=false;setFov(fov);clearMovement();
+    seat=null;$('seatMenu').hidden=true;view=null;finale=false;setFov(fov);clearMovement();
     document.body.classList.remove('seated','optics');
     $('seated').hidden=true;$('farewell').hidden=true;
     $('world').focus({preventScroll:true});redraw();
@@ -61,8 +66,8 @@ export function createViews({camera,clearMovement,closePanel,redraw,returnJourne
   function draw(){
     const key=view||composed;
     if(!key){setFov(fov);return false}
-    setFov(view==='binoculars'?19:camera.aspect<1?75:62);
-    camera.position.set(...views[key][0]);
+    setFov(view==='binoculars'||seat?.optics?19:camera.aspect<1?75:62);
+    camera.position.set(...(key==='seat'?seat.eye:views[key][0]));
     const offset=composed&&!view&&camera.aspect>1.2&&innerWidth>=1000?-.31:0;
     camera.rotation.set(Math.max(-1.32,Math.min(1.32,basePitch+tilt)),baseYaw+angle+offset,0,'YXZ');return true;
   }
@@ -92,13 +97,22 @@ export function createViews({camera,clearMovement,closePanel,redraw,returnJourne
       b.dataset.place=key;b.textContent=views[key][2];b.onclick=()=>enter(key);
     }
   }
-  return {enter,stop,draw,compose,nearby,
-    get active(){return !!view},get ending(){return finale},get zone(){return zones[view||composed]},
+  function sit(item,room){
+    if(document.pointerLockElement)document.exitPointerLock();
+    if(!$('overlay').hidden)closePanel();
+    clearMovement();seat={...item,room};reopen=finale=held=false;
+    $('farewell').hidden=true;
+    present('seat');
+    if(item.optics)$('backFromSeat').textContent=L('Lower binoculars','Abbassa il binocolo');
+  }
+  return {enter,stop,draw,compose,nearby,sit,
+    get inSeat(){return view==='seat'},
+    get active(){return !!view},get ending(){return finale},get zone(){return seat?.room||zones[view||composed]},
     endCard(phase){
       if(!finale)return;
       $('farewell').hidden=phase<.652||phase>.88;
       if(phase>=1){finale=false;held=false;$('linger').textContent=L('Watch again','Rivedi il tramonto')}
     },
-    drag(dx,dy){const speed=view==='binoculars'?.35:1;angle-=dx*speed;tilt=Math.max(-1.25,Math.min(1.25,tilt-dy*speed))},
+    drag(dx,dy){const speed=(view==='binoculars'||seat?.optics)?.35:1;angle-=dx*speed;tilt=Math.max(-1.25,Math.min(1.25,tilt-dy*speed))},
   };
 }

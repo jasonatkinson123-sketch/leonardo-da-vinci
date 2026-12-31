@@ -64,51 +64,40 @@ export class ShipAudio {
   }
 
   async _load() {
-    const specs = [
-      ['ocean', new URL('./assets/ocean.mp3', import.meta.url).href],
-      ['room', new URL('./assets/room.mp3', import.meta.url).href]
-    ];
-    const results = await Promise.allSettled(specs.map(async ([name, url]) => {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 20000);
-      let bytes;
-      try {
-        const response = await fetch(url, {signal: controller.signal});
-        if (!response.ok) throw new Error('Ambience asset unavailable.');
-        bytes = await response.arrayBuffer();
-      } finally {
-        clearTimeout(timeout);
-      }
-      const buffer = await this.context.decodeAudioData(bytes);
-      if (!(buffer.duration > 2)) throw new Error('Ambience asset is incomplete.');
-      return {name, buffer};
-    }));
-    const decoded = results.filter(result => result.status === 'fulfilled').map(result => result.value);
-    if (!decoded.length) throw new Error('The ocean and room ambience could not be loaded.');
-    const startAt = this.context.currentTime + 0.05;
-    for (const {name, buffer} of decoded) {
-      const source = this.context.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      const highpass = this.context.createBiquadFilter();
-      highpass.type = 'highpass';
-      highpass.frequency.value = name === 'ocean' ? 65 : 42;
-      highpass.Q.value = 0.5;
-      const filter = this.context.createBiquadFilter();
-      filter.type = 'lowpass';
-      filter.frequency.value = name === 'ocean' ? 8500 : 1500;
-      filter.Q.value = 0.5;
-      const gain = this.context.createGain();
-      gain.gain.value = 0;
-      source.connect(highpass);
-      highpass.connect(filter);
-      filter.connect(gain);
-      gain.connect(this.master);
-      source.start(startAt);
-      this.channels[name] = {source, filter, gain};
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    let bytes;
+    try {
+      const response = await fetch(new URL('./assets/ocean.mp3', import.meta.url).href, {signal: controller.signal});
+      if (!response.ok) throw Error('Ocean recording unavailable.');
+      bytes = await response.arrayBuffer();
+    } finally {
+      clearTimeout(timeout);
     }
+    const buffer = await this.context.decodeAudioData(bytes);
+    if (!(buffer.duration > 2)) throw Error('Ocean recording is incomplete.');
+    const ctx = this.context;
+    const source = ctx.createBufferSource();
+    source.buffer = buffer;
+    source.loop = true;
+    const highpass = ctx.createBiquadFilter();
+    highpass.type = 'highpass';
+    highpass.frequency.value = 65;
+    highpass.Q.value = 0.5;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 8500;
+    filter.Q.value = 0.5;
+    const gain = ctx.createGain();
+    gain.gain.value = 0;
+    source.connect(highpass);
+    highpass.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.master);
+    source.start(ctx.currentTime + 0.05);
+    this.channels.ocean = {source, filter, gain};
     this.ready = true;
-    this.error = decoded.length === specs.length ? null : 'Some ambience could not be loaded.';
+    this.error = null;
     this._applyVolume();
     this._lastMix = '';
     this.update(0, this._zone);
@@ -130,7 +119,7 @@ export class ShipAudio {
     if (!this.master) return;
     this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.context.currentTime, 0.12);
     if (this.ready) this.status = this.muted || this.volume === 0 ? 'muted' :
-      this.context.state === 'suspended' ? 'suspended' : this.error ? 'partial' : 'playing';
+      this.context.state === 'suspended' ? 'suspended' : 'playing';
   }
 
   update(dt, {sound = 'deck', outside = 1} = {}) {
@@ -140,27 +129,21 @@ export class ShipAudio {
     const key = sound + ':' + outside.toFixed(2);
     if (key === this._lastMix) return;
     this._lastMix = key;
+    // The ocean continues through doorways. Change how much gets through
+    // the windows without restarting the recording or adding machinery.
     const presets = {
-      deck: {ocean: 0.78, room: 0.11, cutoff: 8500},
-      pool: {ocean: 0.63, room: 0.16, cutoff: 6800},
-      lounge: {ocean: 0.18, room: 0.68, cutoff: 1150},
-      cabin: {ocean: 0.12, room: 0.54, cutoff: 700},
-      machinery: {ocean: 0.08, room: 0.92, cutoff: 550}
+      deck: [0.78, 8500],
+      pool: [0.69, 7100],
+      lounge: [0.33, 2100],
+      cabin: [0.26, 1350],
+      machinery: [0.22, 1100]
     };
-    const p = presets[sound] || presets.lounge;
-    const interior = sound === 'deck' || sound === 'pool' ? 0 : 1;
-    const oceanLevel = p.ocean + interior * outside * (0.68 - p.ocean);
-    const roomLevel = p.room * (1 - interior * outside * 0.65);
-    const cutoff = p.cutoff + interior * outside * (7000 - p.cutoff);
+    const [base, cutoff] = presets[sound] || presets.lounge;
+    const open = sound === 'deck' || sound === 'pool' ? 0 : outside;
     const now = this.context.currentTime;
-    if (this.channels.ocean) {
-      this.channels.ocean.gain.gain.setTargetAtTime(oceanLevel, now, 0.8);
-      this.channels.ocean.filter.frequency.setTargetAtTime(cutoff, now, 0.8);
-    }
-    if (this.channels.room) {
-      this.channels.room.gain.gain.setTargetAtTime(roomLevel, now, 1.0);
-      this.channels.room.filter.frequency.setTargetAtTime(sound === 'machinery' ? 2400 : sound === 'cabin' ? 1050 : 1700, now, 1.0);
-    }
+    const {gain, filter} = this.channels.ocean;
+    gain.gain.setTargetAtTime(base + open * (0.68 - base), now, 0.8);
+    filter.frequency.setTargetAtTime(cutoff + open * (7000 - cutoff), now, 0.8);
   }
 
   async suspend() {

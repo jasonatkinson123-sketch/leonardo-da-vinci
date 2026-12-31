@@ -2,7 +2,7 @@ import * as T from './vendor/three.module.js';
 
 // Small, original fittings, made at passenger scale. Items sit on existing
 // furniture or within the wall reveal so they don't change walkable clearances.
-export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks,geometries}) {
+export function shipDetails({touch,m,I,box,cyl,rod,texture,root,light,vase,decks,geometries}) {
   const {foyer:f,promenade:p,boat:b,lido:l}=decks;
   const pi=Math.PI;
   const fabric=m.drape.onBeforeCompile;
@@ -421,6 +421,8 @@ export function shipDetails({m,I,box,cyl,rod,texture,root,light,vase,decks,geome
     }
   }
   function loungeChair(x,y,z,towel=false){
+    touch.seat(x,y,z,pi,'deckchair');
+    touch.add(towel?'dressup':'paper',x,y+.63,z+.49,.64,.27,.53);
     const mat=m.stripe;
     I('rounded',mat,x,y+.434,z,.77,.119,1.65);
     I('rounded',mat,x,y+.842,z-.773,.77,.134,1.01,1.08,0,0);

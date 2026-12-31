@@ -19,14 +19,18 @@ const bulletins=[
 export const stations=[
  ['Radio Musica','Dance orchestra','Orchestra da ballo'],
  ['Radio Bologna','Six Sunday stories','Sei racconti della domenica'],
- ['Radio Bordo','From the bridge','Voci di bordo'],
+ ['Radio Bordo','From the bridge','Dalla plancia'],
  ['Radio Notte','Solo piano','Pianoforte']
 ];
 const music=[['Salone','salone'],['Valzer sul mare','valzer'],['Un giro di foxtrot','fox']];
 const piano=['L’ultima luce','notte'];
-export function createRadio(audio,foley){
+const saloons=new Set(['lounge','ballroom','cabinsaloon','touristsaloon','firstbar','cabinbar']);
+const dining=new Set(['dining','cabindining','touristdining']);
+const passages=new Set(['promenade','promenade-port','foyer','goldenstair']);
+export function createRadio(audio){
   const cache=new Map();
-  let station=-1,track=0,source,voice,fade,ticket=0,msg='',onChange=()=>{},lastRoom=null,ambient,ambientLevel,roomToken=0;
+  let station=-1,track=0,source,fade,ticket=0,msg='',onChange=()=>{};
+  let lastRoom=null,ambient,ambientLevel,roomToken=0,lastVolume=0;
   const programmes=()=>[music,memories,bulletins,[piano]][station]||[];
   const airing=()=>programmes()[track];
   function silence(){
@@ -37,9 +41,8 @@ export function createRadio(audio,foley){
       try{source.stop(t+.28)}catch{}
       source=null;
     }
-    if(voice){voice=null;window.speechSynthesis?.cancel()}
   }
-  function stop(){silence();station=-1;msg='';foley.radio(false);onChange()}
+  function stop(){silence();station=-1;msg='';onChange()}
   function file(key){
     if(!cache.has(key)){
       const load=fetch(new URL('./assets/'+key+'.mp3',import.meta.url)).then(r=>{
@@ -50,81 +53,73 @@ export function createRadio(audio,foley){
     }
     return cache.get(key);
   }
-  function circuit(buffer,gain,muffled=false){
+  function circuit(buffer,gain,repeat=false){
     const ctx=audio.context;
-    const s=ctx.createBufferSource();s.buffer=buffer;
-    const eq=ctx.createBiquadFilter();eq.type='lowpass';eq.frequency.value=muffled?1350:6100;
-    const g=ctx.createGain();g.gain.value=0;g.gain.setTargetAtTime(gain,ctx.currentTime,.3);
-    s.connect(eq);eq.connect(g);g.connect(audio.master);
+    const s=ctx.createBufferSource();s.buffer=buffer;s.loop=repeat;
+    const g=ctx.createGain();g.gain.value=0;g.gain.setTargetAtTime(gain,ctx.currentTime,.38);
+    s.connect(g);g.connect(audio.master);
     s.start();return [s,g];
   }
-  function narration(copy,after){
-    const system=window.speechSynthesis;
-    if(!system||!window.SpeechSynthesisUtterance)return false;
-    try{
-      const u=new window.SpeechSynthesisUtterance(copy);
-      const choice=system.getVoices?.().find(v=>/^it[-_]/i.test(v.lang));
-      if(choice)u.voice=choice;
-      u.lang='it-IT';u.rate=.89;u.volume=Math.min(1,audio.volume*1.28);
-      u.onend=()=>{if(u===voice){voice=null;after()}};
-      u.onerror=()=>{if(u===voice){voice=null;caption()}};
-      voice=u;system.speak(u);return true;
-    }catch{voice=null;return false}
-  }
-  function caption(){msg=L('Read along below. Italian speech is unavailable.','Puoi leggere qui sotto. Voce italiana non disponibile.');onChange()}
   async function tune(n,i=0){
-    silence();foley.cancel();station=n;track=(i+programmes().length)%programmes().length;
-    msg='';foley.radio(true);
-    update(null,false);
-    const serial=ticket,item=airing(),talk=n===1||n===2;
+    if(!Number.isInteger(n)||!stations[n])return false;
+    silence();station=n;
+    const count=programmes().length;
+    track=((Math.trunc(i)||0)%count+count)%count;
+    msg='';update(null,false);
+    const serial=ticket;
+    // Stories remain on the page until the reader chooses another one.
+    const reading=n===1||n===2;
+    const key=reading?(n===1?'salone':'valzer'):airing()[1];
     onChange();
-    if(audio.muted||audio.volume===0){msg=L('Turn up the sound in Time & sound.','Riattiva l’audio in Luce e suoni.');onChange();return}
-    if(talk){
-      const copy=(n===1?'Radio Bologna. ':'Radio di bordo. ')+item[1]+'. '+item[3];
-      if(!narration(copy,()=>{if(serial===ticket){msg=L('End of broadcast','Fine trasmissione');onChange()}}))caption();
-      return;
-    }
     if(audio.context?.state==='suspended')audio.resume();
     try{
       if(!audio.master)throw Error();
-      const buffer=await file(item[1]);if(ticket!==serial)return;
-      [source,fade]=circuit(buffer,n===3?.86:.63);
-      source.onended=()=>{if(ticket===serial)tune(n,i+1)};
-    }catch{if(ticket===serial){msg=L('Recording unavailable. Select the station to retry.','Brano non disponibile. Scegli di nuovo la stazione.');onChange()}}
+      const buffer=await file(key);
+      if(ticket!==serial)return false;
+      [source,fade]=circuit(buffer,reading?.42:n===3?.78:.6,reading||n===3);
+      if(n===0)source.onended=()=>{if(ticket===serial)tune(n,track+1)};
+      onChange();return true;
+    }catch{
+      if(ticket===serial){
+        msg=L('Recording unavailable. Select the station to retry.','Brano non disponibile. Scegli di nuovo la stazione.');
+        onChange();
+      }
+      return false;
+    }
   }
-  function update(zone,enabled,band=false,quiet=false){
-    const inRoom=enabled&&station<0&&!audio.muted&&$('shipEffects').checked&&audio.master;
-    const key=!inRoom?null:
-      band&&zone?.id==='ballroom'&&!$('danceMusic').checked?'valzer':
-      !quiet&&['dining','cabindining','touristdining','firstbar','cabinbar','foyer'].includes(zone?.id)?'sala':
-      !$('danceMusic').checked&&['ballroom','cabinsaloon'].includes(zone?.id)?'notte':null;
-    if(key===lastRoom)return;
-    lastRoom=key;const serial=++roomToken;
+  function update(zone,enabled,band=false){
+    const id=zone?.id;
+    const allowed=enabled&&station<0&&audio.master&&!audio.muted&&$('danceMusic').checked;
+    const gain=!allowed?0:saloons.has(id)?.52:dining.has(id)?.36:passages.has(id)?.21:0;
+    const key=!gain?null:band&&id==='ballroom'?'valzer':'salone';
+    // The same song drifts down the passage. Only its level changes as
+    // you pass between adjacent rooms, keeping the musical phrase intact.
+    if(key===lastRoom){
+      if(ambient&&gain!==lastVolume)ambientLevel.gain.setTargetAtTime(gain,audio.context.currentTime,.64);
+      lastVolume=gain;
+      return;
+    }
+    lastRoom=key;lastVolume=gain;
+    const serial=++roomToken;
     if(ambient){
       const t=audio.context.currentTime;
-      ambientLevel.gain.setTargetAtTime(0,t,.35);ambient.stop(t+1.9);ambient=null;
+      ambientLevel.gain.setTargetAtTime(0,t,.35);
+      try{ambient.stop(t+1.9)}catch{}
+      ambient=null;
     }
     if(!key)return;
     file(key).then(buf=>{
-      if(serial!==roomToken)return;
-      [ambient,ambientLevel]=circuit(buf,key==='sala'?.29:key==='valzer'?.54:.16,key!=='valzer');ambient.loop=true;
+      if(serial!==roomToken||!$('danceMusic').checked)return;
+      [ambient,ambientLevel]=circuit(buf,lastVolume,true);
     }).catch(()=>{});
   }
-  function listen(i){
-    stop();foley.cancel();
-    if(audio.muted||audio.volume===0)return false;
-    return narration(memories[i][3],()=>{});
-  }
-  function interrupt(){if(voice)stop()}
-  window.addEventListener('blur',interrupt);window.addEventListener('pagehide',stop);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()});
-  $('mute').addEventListener('change',()=>{if($('mute').checked)stop()});
+  window.addEventListener('pagehide',stop);
   return {
-    tune,listen,stop,update,interrupt,
+    tune,stop,update,
     subscribe(fn){onChange=fn},
     get station(){return station},
     get index(){return track},
-    get status(){return msg},
+    get status(){return msg||(station>=0&&(audio.muted||audio.volume===0)?L('Turn up the sound in Time & sound.','Riattiva l’audio in Luce e suoni.'):'')},
     get name(){const a=airing();return a?a.length===2?a[0]:L(a[0],a[1]):''},
     get transcript(){const a=airing();return a?.length===4?L(a[2],a[3]):''},
     get count(){return programmes().length}

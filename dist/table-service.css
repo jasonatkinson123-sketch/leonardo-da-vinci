@@ -1,0 +1,109 @@
+/* Restaurant menu. Two facing leaves, or one at a time in a narrow panel. */
+.ts-book {
+  --navy:#163e50;--gold:#ac7b34;--rust:#8e3828;
+  container:table-book / inline-size;
+  color:var(--navy);font:400 1rem/1.3 system-ui,sans-serif;
+  margin:14px 0;
+}
+.ts-book .ts-button {
+  appearance:none;position:relative;min-width:0;min-height:48px;
+  border:1px solid transparent;margin:0;border-radius:5px;
+  background:#fff7e4;color:var(--navy);padding:.56em .7em;
+  text-align:center;line-height:1.22;font:600 1rem/1.24 system-ui,sans-serif;
+  overflow-wrap:anywhere;letter-spacing:normal;text-transform:none;
+}
+.ts-book .ts-button:not([hidden]):active{transform:translateY(1px)}
+.ts-book .ts-button:focus-visible,.ts-book .ts-source summary:focus-visible{
+  outline:3px solid #e9a338;outline-offset:-3px;z-index:1;
+}
+.ts-leaves{display:grid;grid-template-columns:1fr 1.15fr;box-shadow:0 5px 16px #08171a66;isolation:isolate}
+.ts-card,.ts-place{position:relative;min-width:0;text-align:center}
+.ts-card{
+  background:linear-gradient(90deg,transparent 93%,#64421b1a 99%,#6546343b),
+    repeating-linear-gradient(176deg,#ae713907 0 1px,transparent 1px 4px),#fff2d6;
+  padding:23px 18px 19px;border-radius:6px 1px 1px 6px;
+  display:flex;flex-direction:column;justify-content:center;
+}
+.ts-card::before{
+  content:'';position:absolute;inset:6px;pointer-events:none;
+  border:3px double #b18a4f;border-radius:5px;
+}
+.ts-brand,.ts-name{font:700 .89rem/1.3 system-ui;letter-spacing:.095em;text-transform:uppercase}
+.ts-brand{color:#744821}
+.ts-title{font:italic 2rem/1.12 Georgia,serif;margin:.13em 0 .1em;color:var(--navy)}
+.ts-date{font:600 1.05rem/1.36 Georgia,serif;color:var(--rust)}
+.ts-book .ts-guide{font:500 1rem/1.36 system-ui;color:#364c4a;margin:.55em 0}
+.ts-list{display:grid;grid-template-columns:minmax(0,1fr);border-block:1px solid #9c733e}
+.ts-book .ts-dish{
+  display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:.5em;
+  padding:.43em .45em;border:none;border-radius:0;background:transparent;
+  font:600 1.14rem/1.2 Georgia,serif;text-align:left;
+}
+.ts-dish+.ts-dish{box-shadow:inset 0 1px #b3916159}
+.ts-index{font:600 .86rem/1 system-ui;color:var(--rust);font-variant-numeric:tabular-nums}
+.ts-dish::after{content:'›';font:500 1.55rem/1 Georgia,serif;color:#a0482b}
+.ts-book .ts-dish:hover{background:#f6dba3}
+.ts-book .ts-dish[aria-pressed=true]{color:#fff7e5;background:#224e5a}
+.ts-book .ts-dish[aria-pressed=true] :is(.ts-index),.ts-dish[aria-pressed=true]::after{color:#ffdc9c}
+.ts-book .ts-fold{display:none;background:var(--rust);color:#fff6db;margin-top:10px}
+.ts-place{
+  background:
+    linear-gradient(90deg,#41251029,transparent 5%),
+    repeating-linear-gradient(0deg,#734e2510 0 1px,transparent 1px 4px),
+    repeating-linear-gradient(90deg,#6b472317 0 1px,transparent 1px 3px),#ecd7b6;
+  padding:15px;border-radius:1px 6px 6px 1px;
+  display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;
+}
+.ts-turn,.ts-controls{display:flex;gap:8px;width:100%;justify-content:center}
+.ts-book .ts-turn .ts-button{flex:1 1 auto;background:transparent;border-color:#876537}
+.ts-book .ts-back{display:none}
+.ts-book .ts-turn .ts-button:hover{background:#fff3d6}
+.ts-name{color:var(--rust)}
+.ts-course{font:600 1.45rem/1.16 Georgia,serif;letter-spacing:normal;text-align:center;color:var(--navy);margin:0}
+.ts-course:focus{outline:none}
+.ts-book .ts-service{width:100%;max-width:306px;margin:auto;filter:drop-shadow(3px 5px 4px #54351752)}
+.ts-book .ts-plate,.ts-book .ts-plate:hover{
+  display:block;width:100%;padding:0;background:transparent;border:none;box-shadow:none;line-height:0;
+}
+.ts-art{display:block;width:100%;height:auto;overflow:visible}
+.ts-book .ts-line{margin:0;font:500 1.12rem/1.32 Georgia,serif;color:#203c43}
+.ts-book .ts-controls{flex-wrap:wrap}
+.ts-book .ts-controls .ts-button{flex:1 1 122px;font-size:1.04rem}
+.ts-book .ts-controls .ts-bite{color:#fff9e4;background:#164651}
+.ts-book .ts-share{border-color:#947347}
+.ts-book .ts-controls .ts-button:hover,.ts-book .ts-fold:hover{background:#a1432e;color:white}
+.ts-credit,.ts-source{color:#efe4cd}
+.ts-book .ts-credit,.ts-book .ts-source p{font:400 .98rem/1.4 system-ui;margin:.8em 0 0;color:#f5eada}
+.ts-book .ts-source summary{min-height:44px;line-height:1.25;padding:.7em 0;cursor:pointer;font-weight:600;color:#ffdc9f}
+.ts-book .ts-source p{margin:0;padding-bottom:12px}
+@media(prefers-reduced-motion:no-preference){
+  .ts-leaves{animation:ts-open .27s ease-out}
+  .ts-art{animation:ts-serve .3s ease-out}
+  .ts-taste .ts-art{animation:none}
+  .ts-taste .ts-cutlery{animation:ts-spoon .6s ease-in-out}
+  .ts-toast.ts-taste .ts-art{animation:ts-cheers .48s ease-in-out}
+}
+@keyframes ts-spoon{45%{transform:translate(-70px,-18px) rotate(-8deg)}70%{transform:translate(-65px,18px) rotate(-14deg)}}
+@keyframes ts-cheers{50%{transform:translateY(-9px) rotate(-9deg)}}
+@keyframes ts-open{from{transform:translateY(10px) rotate(-.8deg)}}
+@keyframes ts-serve{from{transform:translateY(8px) rotate(4deg)}}
+@container table-book (max-width: 590px){
+  .ts-leaves{grid-template-columns:minmax(0,1fr)}
+  .ts-card,.ts-place{border-radius:6px}
+  .ts-book .ts-back,.ts-book .ts-fold{display:block}
+  .ts-book[data-leaf=menu] .ts-place,.ts-book[data-leaf=plate] .ts-card{display:none}
+  .ts-book .ts-service{max-width:min(280px,35dvh)}
+  .ts-place{justify-content:center;gap:11px}
+  @media (prefers-reduced-motion:no-preference){
+    .ts-place,.ts-card{animation:ts-leaf .24s ease-out;transform-origin:left center}
+  }
+}
+@keyframes ts-leaf{from{transform:perspective(700px) rotateY(-14deg)}}
+@container table-book (max-width: 320px){
+  .ts-card{padding-inline:13px}
+  .ts-place{padding:10px}
+  .ts-book .ts-controls .ts-button{flex-basis:100%;padding:.5em}
+  .ts-book .ts-dish{font-size:1.07rem}
+  .ts-book .ts-course{font-size:1.24rem}
+}
+

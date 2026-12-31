@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./diversions.css">
   <link rel="stylesheet" href="./cabina.css">
   <link rel="stylesheet" href="./passengers.css?v=company1">
+  <link rel="stylesheet" href="./touch.css">
+  <link rel="stylesheet" href="./table-service.css">
 </head>
 <body>
   <canvas id="world" aria-label="First-person view aboard Leonardo da Vinci" tabindex="0"></canvas>
@@ -46,6 +48,7 @@
         <button id="backHome" data-no-translate>← Main menu</button>
         <h2 id="activityTitle" data-no-translate>Activities &amp; games</h2>
         <button id="tr-open" class="mode-card" data-no-translate disabled><span><strong id="sailingStart">La Traversata</strong><small id="sailingSub">Genova · New York</small></span></button>
+        <button id="chooseGame" class="mode-card" data-no-translate disabled></button>
         <button id="startJourney" class="mode-card" data-no-translate disabled><span><strong id="quizTitle">Keepsake quiz</strong><small id="quizHint"></small></span></button>
         <p id="journeyWelcomeStatus" class="welcome-progress"></p>
         <button id="tr-album-link" data-no-translate></button>
@@ -60,6 +63,11 @@
       <nav aria-label="Voyage controls"><button id="goHome" data-no-translate><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9v12h5v-7h4v7h5V9"/></svg><span id="homeLabel">Menu</span></button><button id="strollButton" data-no-translate hidden></button><button id="suiteButton" data-no-translate hidden></button><button id="journeyButton" hidden title="My voyage (J)" aria-label="My voyage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 1h8v6H8zM8 12l2 2 5-5M8 18h8"/></svg><span>My voyage</span></button><button id="guideButton" title="Deck guide (M)" aria-label="Deck guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></svg><span>Deck guide</span></button><button id="settingsButton" title="Time and sound (P)" aria-label="Time & sound"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Time & sound</span></button></nav>
     </header>
     <div id="strollControls" data-no-translate hidden><span id="strollName"></span><button id="strollPause"></button><button id="strollEnd"></button></div>
+    <div id="touchTools" data-no-translate hidden>
+      <button id="tableButton" hidden></button>
+      <button id="touchButton"><svg viewBox="0 0 26 28" aria-hidden="true"><path d="M8 14V5a2 2 0 0 1 4 0v9-4a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v5c0 4-2 5-4 7H10l-8-9c-1-2 1-4 3-3l3 3v-3ZM4 8A6 6 0 0 1 16 5"/></svg><span id="touchText"></span></button>
+    </div>
+    <div id="touchPoints" data-no-translate hidden></div>
     <div id="crosshair" aria-hidden="true"></div>
     <div id="horizonLabel"><span class="sun-dot" aria-hidden="true"></span><span id="lightLabel">Atlantic afternoon</span><span id="flowLabel">The light moves slowly</span></div>
     <div id="keys"><kbd>W A S D</kbd> walk <span>·</span> drag to look <span>·</span> <kbd>F</kbd> mouse look <span>·</span> <kbd>M</kbd> deck guide</div>
@@ -72,7 +80,7 @@
       <button id="journeyHudAction" class="primary"></button>
     </section>
     <button id="atRest" hidden></button>
-    <div id="seated" hidden><button class="primary" id="backFromSeat"></button><button id="swapView" hidden></button><button id="linger" hidden></button></div>
+    <div id="seated" hidden><button class="primary" id="backFromSeat"></button><button id="seatMenu" data-no-translate hidden></button><button id="swapView" hidden></button><button id="linger" hidden></button></div>
     <div id="farewell" hidden lang="it" data-no-translate>Grazie per aver viaggiato con noi.<small id="farewellEnglish" lang="en">Thank you for sailing with us.</small></div>
     <div id="toast" role="status" aria-live="polite"></div>
     <aside id="factCard" class="fact-card" aria-label="A story from the ship" hidden>
@@ -101,16 +109,15 @@
         <div class="setting-row"><label for="journeyLength">Afternoon to night</label><select id="journeyLength"><option value="8">8 minutes</option><option value="24" selected>24 minutes</option><option value="60">One hour</option></select></div>
         <p class="note">Night lingers until you choose another time.</p>
         <hr>
-        <label class="range-label" for="volume">Ocean & room ambience <output id="volumeOutput">55%</output></label>
+        <label class="range-label" for="volume">Sound level <output id="volumeOutput">55%</output></label>
         <input id="volume" type="range" min="0" max="100" value="55">
         <div class="setting-row"><label for="mute">Quiet mode</label><input id="mute" type="checkbox" role="switch"></div>
-        <div class="setting-row"><label for="shipEffects" id="fxText"></label><input type="checkbox" id="shipEffects" role="switch" checked></div>
-        <div class="setting-row"><label for="shipAnnouncements" id="paText"></label><input type="checkbox" id="shipAnnouncements" role="switch"></div>
-        <div class="setting-row"><label for="danceMusic" id="danceText"></label><input type="checkbox" id="danceMusic" role="switch"></div>
+        <div class="setting-row"><label for="shipEffects" id="fxText"></label><input type="checkbox" id="shipEffects" role="switch"></div>
+        <div class="setting-row"><label for="danceMusic" id="danceText"></label><input type="checkbox" id="danceMusic" role="switch" checked></div>
         <p class="note" id="danceNote"></p>
         <button id="takeMeDancing"></button>
         <button id="radioStop" data-no-translate hidden></button>
-        <p class="note" id="audioStatus">Ocean wash outside; soft turbine and ventilation sounds within.</p>
+        <p class="note" id="audioStatus">Ocean waves and Italian music.</p>
         <hr>
         <div id="walkOptions"><div class="setting-row"><label for="factsEnabled">Facts as you explore</label><input id="factsEnabled" type="checkbox" role="switch"></div>
         <div class="setting-row"><label for="seatHints" data-no-translate id="seatHintsLabel"></label><input id="seatHints" type="checkbox" role="switch"></div>
@@ -125,11 +132,12 @@
         <div class="panel-actions"><button id="fullscreenButton">Full screen</button><button id="hideControlsButton">Hide controls</button><button id="returnWelcome">Title screen</button></div>
         <p class="note">Your location and preferences are saved on this device. The camera stays steady while you walk.</p>
       </div>
+      <div id="touchPanel" data-no-translate hidden></div>
       <div id="companyPanel" data-no-translate hidden></div>
       <div id="suitePanel" data-no-translate hidden></div>
       <div id="guidePanel" hidden>
         <p class="panel-intro">Seven decks to wander. Follow the stairs, or choose a place to begin.</p>
-        <div id="specialPlaces" data-no-translate><button id="guideStroll"></button><button id="guideSuite"></button><button id="guideCompany"></button></div>
+        <div id="specialPlaces" data-no-translate><button id="guideStroll"></button><button id="guideSuite"></button><button id="guideCompany"></button><button id="guideTouch"></button></div>
         <div id="guideOptions"><button id="restartWalk" data-no-translate></button><button id="storiesButton" title="Ship stories & menus (N)" aria-label="Ship stories and menus">Stories &amp; menus</button></div><div id="deckMap" aria-label="Schematic ship deck guide"></div>
         <details id="viewTour"><summary id="seatTitle"></summary><div id="seatList"></div></details><div id="destinationList"></div>
         <p class="note">Bow is forward; the three pool terraces step down toward the stern. Room names appear as you enter. The diagram shows the deck order, not exact proportions.</p>
@@ -143,7 +151,7 @@
         <p class="note">The cards summarize period sources. Menu selections carry their original dates; they do not claim to be the menu for this imagined voyage. New wayfinding signs are designed for this walkthrough.</p>
       </div>
       <div id="journeyPanel" hidden>
-        <div class="journey-tools"><button id="journeyReadAloud" hidden>Read to me</button><button id="journeyLargeText" aria-pressed="false">Larger text</button></div>
+        <div class="journey-tools"><button id="journeyLargeText" aria-pressed="false">Larger text</button></div>
         <div id="journeyContent"></div>
         <div id="journeyFeedback" role="status" aria-live="polite" aria-atomic="true"></div>
         <div class="journey-footer"><button id="journeyPause" data-no-translate></button><p>Your place is saved. Come back whenever you like.</p></div>
@@ -155,7 +163,7 @@
         <p>This is a simplified, walkable interpretation of that plan. Room proportions, stairs, selected cabins, furniture, and fittings remain approximate. The lower accommodation and service decks are not modeled. The brochure predates service; it does not establish every detail of the ship as she later sailed.</p>
         <p>Contemporary interior descriptions and museum photographs guide the materials and room names. Original full-resolution shipyard drawings have not yet been obtained. Passages between the historical passenger classes are open so you can explore freely.</p>
         <div class="source-links"><a href="https://nautiques.net/products/leonardo-da-vinci-1960-pre-maiden-voyage-deck-plan-from-1959" target="_blank" rel="noopener">Original passenger plan · October 1959</a><a href="https://www.anb-online.it/?p=4792" target="_blank" rel="noopener">Shipyard drawing catalog · ANB</a><a href="https://archivio.fondazioneansaldo.it/s/1/item-set/6222" target="_blank" rel="noopener">Historical archive · Fondazione Ansaldo</a><a href="https://www.usmodernist.org/I/I-1960-09.pdf" target="_blank" rel="noopener">Contemporary interiors · Interiors magazine</a><a href="https://catalogo.museidigenova.it/oggetti/181829-transatlantico-leonardo-da-vinci-ristorante-di-prima-classe" target="_blank" rel="noopener">Ristorante Capri · Musei di Genova</a><a href="https://catalogo.museidigenova.it/oggetti/181830-transatlantico-leonardo-da-vinci-veranda-portofino" target="_blank" rel="noopener">Veranda Portofino · Musei di Genova</a></div>
-        <p><strong>A little voyage:</strong> visit eight places, collect eight keepsakes, and enjoy two short questions at each stop. Choose “Take me there” for easy travel, or walk yourself. Hints, revealed answers, larger text, and optional reading aloud are available. Allow about 20 minutes, with no time limit.</p><hr><p><strong>On a computer:</strong> Walk with W A S D or the arrow keys. Drag to look around, or press F for mouse look and Esc to release. M opens the deck guide, N opens stories and menus, and P opens time and sound. During the quiz, J opens your voyage.</p><p><strong>On a phone or tablet:</strong> use the left thumbstick to walk and drag anywhere else on the scene to look around. A landscape view gives you more of the horizon.</p>
+        <p><strong>A little voyage:</strong> visit eight places, collect eight keepsakes, and enjoy two short questions at each stop. Choose “Take me there” for easy travel, or walk yourself. Hints, revealed answers and larger text are available. Allow about 20 minutes, with no time limit.</p><hr><p><strong>On a computer:</strong> Walk with W A S D or the arrow keys. Drag to look around, or press F for mouse look and Esc to release. M opens the deck guide, N opens stories and menus, and P opens time and sound. During the quiz, J opens your voyage.</p><p><strong>On a phone or tablet:</strong> use the left thumbstick to walk and drag anywhere else on the scene to look around. A landscape view gives you more of the horizon.</p>
       </div>
       <button id="resume" class="primary wide">Back to the sea</button>
     </section>
@@ -174,6 +182,6 @@
     <div id="tr-deck" hidden></div>
   </section>
   <section id="error" hidden role="alert"><h2>A little trouble coming aboard</h2><p id="errorMessage"></p><button onclick="location.reload()">Try again</button></section>
-  <script type="module" src="./main.js?v=company1"></script>
+  <script type="module" src="./main.js?v=touch1"></script>
 </body>
 </html>

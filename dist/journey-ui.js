@@ -18,29 +18,18 @@ const icons={
 };
 function keepsake(stop,large=false){const e=element('div','keepsake-icon'+(large?' large':''));e.setAttribute('aria-hidden','true');e.innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(icons[stop.artifactType]||icons.postcard)+'</svg>';return e;}
 
-export function createJourney({openPanel,closePanel,beginWalk,resumeWalk,goToStop,onStateChange,watchSunset,play,look,compose,onSpeechChange=()=>{}}){
-  const engine=new JourneyEngine();let state=engine.getState(),near=false,view='visit',lastHud='',visible=false,speaking=false,larger=false,focusKey='',resetPending=false,speechToken=0;
+export function createJourney({openPanel,closePanel,beginWalk,resumeWalk,goToStop,onStateChange,watchSunset,play,look,compose}){
+  const engine=new JourneyEngine();let state=engine.getState(),near=false,view='visit',lastHud='',visible=false,larger=false,focusKey='',resetPending=false;
   try{larger=localStorage.getItem('leonardo-large-reading')==='true';}catch{}
-  const activities=createActivities({italian,play,look,onChange:stopSpeech});
+  const activities=createActivities({italian,play,look});
   const content=$('journeyContent'),feedback=$('journeyFeedback');
   const button=(text,action,primary=false)=>{const b=element('button',primary?'primary journey-primary':'journey-secondary',text);b.addEventListener('click',action);return b;};
   const text=p=>content.append(element('p','journey-copy',p));
   function stop(){return JOURNEY_STOPS[state.stopIndex];}
   function title(label){const h=element('h3','journey-heading',label);h.tabIndex=-1;content.append(h);return h;}
   function sources(ids){const box=element('details','journey-sources');box.append(element('summary',null,'Historical sources'));for(const id of [...new Set(ids||[])]){const s=FACT_SOURCES[id];if(!s)continue;const a=element('a',null,s.title);a.href=s.url;a.target='_blank';a.rel='noopener noreferrer';box.append(a);}content.append(box);}
-  function stopSpeech(){speechToken++;if(speaking&&'speechSynthesis'in window)window.speechSynthesis.cancel();speaking=false;$('journeyReadAloud').textContent='Read to me';onSpeechChange(false);}
-  function speak(){
-    if(speaking){stopSpeech();return;}
-    if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window))return;
-    const spoken=[...content.querySelectorAll('h3,.pa-say,.journey-copy,.journey-question,.quiz-choice,.answer-title,.answer-explanation')].filter(e=>!e.closest('details:not([open])')).map(e=>e.textContent).concat(feedback.textContent?[feedback.textContent]:[]).join('. ');
-    if(!spoken)return;
-    const token=++speechToken;const utterance=new SpeechSynthesisUtterance(spoken);utterance.lang=italian?'it-IT':'en-US';utterance.rate=.9;utterance.volume=1;
-    const done=()=>{if(token!==speechToken)return;speaking=false;$('journeyReadAloud').textContent='Read to me';onSpeechChange(false);};
-    utterance.onend=done;utterance.onerror=()=>{if(token!==speechToken)return;done();feedback.textContent='Reading aloud is unavailable here. You can read everything on this card.';};
-    speaking=true;onSpeechChange(true);$('journeyReadAloud').textContent='Stop reading';window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
-  }
   function open(which='visit'){view=which;resetPending=false;openPanel('journey');}
-  function travel(){if(!state.active){state.started?engine.resume():engine.start();}stopSpeech();goToStop(stop());}
+  function travel(){if(!state.active){state.started?engine.resume():engine.start();}goToStop(stop());}
   function collect(){if(!near){travel();return;}const result=engine.collect(stop().id);if(result.ok){view='visit';openPanel('journey');}}
   function renderAlbum(){
     title(state.completed?'Your voyage album is complete':'Your keepsake album');
@@ -62,7 +51,7 @@ export function createJourney({openPanel,closePanel,beginWalk,resumeWalk,goToSto
   }
   function render(forceFocus=false){
     if(!visible)return;
-    stopSpeech();content.replaceChildren();feedback.textContent='';
+    content.replaceChildren();feedback.textContent='';
     document.body.classList.toggle('large-reading',larger);$('journeyLargeText').setAttribute('aria-pressed',String(larger));$('journeyLargeText').textContent=larger?'Standard text':'Larger text';
     $('journeyPause').hidden=!state.active;$('journeyPause').parentElement.hidden=state.completed;
     const s=stop();const badge=element('p','journey-step',state.completed?'A memory of the Atlantic':`Place ${state.stopIndex+1} of ${JOURNEY_STOPS.length} · ${state.collectedIds.length} ${state.collectedIds.length===1?'keepsake':'keepsakes'} collected`);content.append(badge);
@@ -138,14 +127,13 @@ export function createJourney({openPanel,closePanel,beginWalk,resumeWalk,goToSto
   $('journeyHudAction').addEventListener('click',()=>{if(state.stage==='collect'&&near)collect();else if(state.stage==='visit'||state.stage==='collect')travel();else open();});
   $('journeyAlbumButton').addEventListener('click',()=>open('album'));
   $('journeyPause').addEventListener('click',()=>{engine.pause();closePanel();resumeWalk();});
-  $('journeyReadAloud').hidden=!('speechSynthesis'in window&&'SpeechSynthesisUtterance'in window);$('journeyReadAloud').addEventListener('click',speak);
   $('journeyLargeText').addEventListener('click',()=>{larger=!larger;try{localStorage.setItem('leonardo-large-reading',String(larger));}catch{}render();});
   $('startJourney').addEventListener('click',()=>{beginWalk(state.started);if(!state.completed)state.started?engine.resume():engine.start();open();});
   $('journeyButton').addEventListener('click',()=>open());
   return {engine,open,collectIfNear(){if(state.active&&near&&state.stage==='collect'){collect();return true}return false},update(dt,{zone,player,running,paused=false,hidden=false}){
     const wasNear=near;if(running&&state.active){engine.tick(dt);const s=stop();near=!!player&&Math.abs(player.y-s.anchor.y)<1.2&&Math.hypot(player.x-s.anchor.x,player.z-s.anchor.z)<=4.5;if(state.stage==='visit'&&s.zoneIds.includes(zone?.id))engine.visit(zone.id);}else near=false;
     if(wasNear!==near&&visible&&view==='visit'&&state.stage==='collect')render(true);hud();$('journeyHud').classList.toggle('suspended',paused||hidden);
-  },setVisible(value){visible=value;if(value){render(true);}else{stopSpeech();compose(null);$('overlay').classList.remove('with-scene');focusKey='';}},pause(){engine.pause();},getState:()=>state,stopSpeech,flush(){engine.flush?.();},ready(){updateWelcome();$('startJourney').disabled=false;}};
+  },setVisible(value){visible=value;if(value){render(true);}else{compose(null);$('overlay').classList.remove('with-scene');focusKey='';}},pause(){engine.pause();},getState:()=>state,flush(){engine.flush?.();},ready(){updateWelcome();$('startJourney').disabled=false;}};
 }
 
 export {JOURNEY_STOPS};

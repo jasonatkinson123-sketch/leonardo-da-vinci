@@ -74,14 +74,16 @@ export function mountDiversion(root,id,api) {
   panel.lang=t('en','it');
   root.replaceChildren(panel);
   let active=true;
-  let record=load(id);
+  // A spontaneous game in the lounge never checks off a crossing stop.
+  const slot=api.free?'walk.'+id:id;
+  let record=load(slot);
   let cleanup;
   const ctx={
     body,panel,t,
     get previous(){return record.data;},
     get active(){return active&&panel.parentNode===root;},
     sound:kind=>api.sound?.(kind),
-    save(data) {record={data,done:record.done===true};save(id,record);},
+    save(data) {record={data,done:record.done===true};save(slot,record);},
     show(content,message='',fallback='') {
       if(!ctx.active)return;
       const old=document.activeElement;
@@ -108,11 +110,11 @@ export function mountDiversion(root,id,api) {
     result(en,it,again,againText=t('Play again','Ricomincia')) {
       if(!record.done) {
         record.done=true;
-        save(id,record);
+        save(slot,record);
         api.note?.(en,it);
         if(id!=='cinema')ctx.sound('bell');
       }
-      const next=button(t('Continue','Continua'),()=>api.finish(),'dv-primary','continue');
+      const next=button(api.free?t('Return to the ship','Torna alla nave'):t('Continue','Continua'),()=>api.finish(),'dv-primary','continue');
       const replay=button(againText,()=>{
         record={};
         again();

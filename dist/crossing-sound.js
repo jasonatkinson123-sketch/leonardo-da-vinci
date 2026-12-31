@@ -1,7 +1,6 @@
-// Music is fetched locally on demand. All three recordings and the whistle
-// share the original game master gain. Browsers without audio still get captions.
-export function crossingsAudio(ship,it){
-  let source,level,current='',voice,token=0,rain,triggered=0;
+// Music for the guided crossing and optional rain share the ship's master volume.
+export function crossingsAudio(ship){
+  let source,level,current='',token=0,rain;
   const buffers=new Map(),cx=()=>ship.context;
   const available=()=>cx()&&ship.master;
   function endTrack(){
@@ -30,29 +29,6 @@ export function crossingsAudio(ship,it){
       return true;
     }catch{current='';return false}
   }
-  function cancel(){if(voice){window.speechSynthesis?.cancel();voice=null}}
-  function speak(text,lang=it?'it-IT':'en-US'){
-    cancel();if(!text||ship.muted||!window.speechSynthesis||!window.SpeechSynthesisUtterance||document.hidden)return;
-    try{
-      const u=new window.SpeechSynthesisUtterance(text);u.lang=lang;u.rate=.91;u.volume=Math.min(1,ship.volume*1.32);
-      u.onend=u.onerror=()=>{if(voice===u)voice=null};
-      voice=u;window.speechSynthesis.speak(u);
-    }catch{voice=null}
-  }
-  function horn(ratio=1,delay=0,scale=1){
-    if(!available()||ship.muted||!document.getElementById('shipEffects').checked)return;
-    const ctx=cx(),t=ctx.currentTime+delay;
-    if(!delay&&triggered&&t-triggered<2)return;triggered=t;
-    const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=620;f.connect(ship.master);
-    for(const [hz,amp] of [[100,.083],[101.2,.044],[200,.029],[299,.016],[402,.009],[496,.004]]){
-      const freq=hz*ratio,gain=amp*scale;
-      const osc=ctx.createOscillator(),b=ctx.createGain();
-      osc.frequency.setValueAtTime(freq*.968,t);osc.frequency.exponentialRampToValueAtTime(freq,t+.2);
-      osc.frequency.exponentialRampToValueAtTime(freq*.98,t+2.08);
-      b.gain.setValueAtTime(0,t);b.gain.linearRampToValueAtTime(gain,t+.28);b.gain.setTargetAtTime(.00001,t+1.62,.23);
-      osc.connect(b);b.connect(f);osc.start(t);osc.stop(t+3.42);
-    }
-  }
   function shower(intensity){
     if(!available())return;
     if(!document.getElementById('shipEffects').checked)intensity=0;
@@ -66,8 +42,8 @@ export function crossingsAudio(ship,it){
     }
     if(rain)rain.gain.setTargetAtTime(.052*intensity,ctx.currentTime,.32);
   }
-  const stop=()=>{cancel();endTrack();shower(0)};
-  window.addEventListener('blur',cancel);window.addEventListener('pagehide',stop);
-  return {stop,tune,speak,cancel,horn,shower,endTrack,get track(){return current}};
+  const stop=()=>{endTrack();shower(0)};
+  window.addEventListener('pagehide',stop);
+  return {stop,tune,shower,endTrack,get track(){return current}};
 }
 

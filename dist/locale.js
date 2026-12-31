@@ -1,8 +1,8 @@
-// One language per page load keeps the ship, narration and archive in sync.
+// One language per page load keeps the ship, stories and archive in sync.
 // Only display text is localised. Story, stop and saved-progress IDs stay put.
 import {FACTS, FACT_SOURCES, MENUS} from './facts-data.js';
 import {translateArchive,translateStops} from './italian-archive.js';
-import {translateUI} from './italian-ui.js';
+import {translateUI} from './italian-ui.js?v=touch1';
 
 const LANGUAGE_KEY='leonardo-language';
 function language(){

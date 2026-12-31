@@ -152,7 +152,7 @@ export function mountLife(root,id,api){
  const it=api.it?1:0, L=(en,italian)=>it?italian:en, read=tuple=>tuple[it];
  const {state:s,writable}=restore();
  if(id==='cabin'||id==='breakfast')api.lamp?.(s.lamp);
- let canSave=writable,disposed=false,spoken=false,body,heading;
+ let canSave=writable,disposed=false,body,heading;
  const shell=el('section','ldvl');
  shell.dataset.noTranslate='';shell.lang=it?'it':'en';
  root.replaceChildren(shell);
@@ -160,11 +160,10 @@ export function mountLife(root,id,api){
    if(!canSave)return;
    try{globalThis.localStorage.setItem(KEY,JSON.stringify(s));}catch{canSave=false;}
  };
- const stop=()=>{if(spoken){spoken=false;api.speak?.('');}};
  const sound=kind=>{try{if(kind)api.sound?.(kind);}catch{/* Sound is optional. */}};
  const go=(patch={},fx='paper')=>{
    if(disposed)return;
-   stop();Object.assign(s,patch);save();sound(fx);draw(true);
+   Object.assign(s,patch);save();sound(fx);draw(true);
  };
  const btn=(label,action,style='')=>{
    const b=el('button','ldvl-btn '+style,label);b.type='button';
@@ -207,25 +206,10 @@ export function mountLife(root,id,api){
    });
    append(g);
  }
- const view=(key,label)=>btn(label,()=>{save();stop();api.look?.(key);});
- function speak(text){
-   if(!api.speak)return;
-   const status=el('span','ldvl-live');
-   status.setAttribute('role','status');
-   const play=btn(L('Listen','Ascolta'),()=>{
-     stop();spoken=true;
-     const ok=api.speak(text);
-     if(ok===false){
-       spoken=false;
-       status.textContent=L('You can read the words here. Audio is unavailable.','Puoi leggere qui il testo. L’audio non è disponibile.');
-     }
-   });
-   const cancel=btn(L('Stop voice','Ferma la voce'),()=>{stop();});
-   append(group(play,cancel),status);
- }
+ const view=(key,label)=>btn(label,()=>{save();api.look?.(key);});
  function finish(en,italian){
    if(disposed)return;
-   save();stop();
+   save();
    api.note?.(en,italian);
    api.finish();
  }
@@ -237,7 +221,7 @@ export function mountLife(root,id,api){
    box.addEventListener('input',()=>{s[key]=box.value.slice(0,560);save();});
    l.append(box);append(l);
  }
- const backCabin=()=>btn(L('Back to cabin','Torna in cabina'),()=>go({cabin:-1}),'ldvl-back');
+ const backCabin=()=>btn(L('Back to cabin','Torna in cabina'),()=>{if(s.cabin===2)api.retune?.(-1);go({cabin:-1})},'ldvl-back');
  const exitCabin=()=>{
    const item=s.wear<0?null:outfit[s.wear];
    const details=item|| (s.unpacked?['Suitcase unpacked','Valigia disfatta']:s.lamp?['Reading by lamplight','Lettura alla luce della lampada']:['A quiet moment','Un momento di quiete']);
@@ -279,7 +263,6 @@ export function mountLife(root,id,api){
      if(s.lamp){
        const lines=L('“When the lights went out in the cabins opposite mine, I could see the stars again. For once I left my watch in the drawer.”','«Quando si spensero le luci delle cabine di fronte alla mia, tornai a vedere le stelle. Per una volta lasciai l’orologio nel cassetto.»');
        para(lines,'ldvl-letter');caption(L('A fictional passenger’s notebook','Dal taccuino immaginario di una passeggera'));
-       speak(lines);
      }
      append(main(s.lamp?L('Switch off the lamp','Spegni la lampada'):L('Switch on the lamp','Accendi la lampada'),()=>{api.lamp?.(!s.lamp);go({lamp:!s.lamp},'key');}));
    }else if(i===0){
@@ -310,18 +293,19 @@ export function mountLife(root,id,api){
  }
  function radio(){
    const n=s.tuning,station=stations[n];
+   api.retune?.(n);
    const scene=pic('cabina',2,'ldvl-scene');
    const scale=el('div','ldvl-tuner');
    scale.setAttribute('aria-hidden','true');
    scale.style.setProperty('--station',n);
    for(const label of ['I','II','III'])scale.append(el('span','',label));
    append(scene,scale);
-   caption(L('Choose one of three imaginary programmes.','Scegli fra tre trasmissioni di fantasia.'));
+   caption(L('Tune the radio for music and a story to read.','Sintonizza la radio per un brano musicale e un racconto da leggere.'));
    const g=group();for(const [k,title] of [[0,['Market','Mercato']],[1,['Kitchen','Cucina']],[2,['Evening','Sera']]]){
      const b=btn(read(title),()=>go({tuning:k},'key'));b.setAttribute('aria-pressed',String(k===n));g.append(b);
    }
    append(g,el('h4','ldvl-subhead',read(station[0])));
-   speak(read(station[1]));
+
    para(read(station[1]),'ldvl-letter');append(backCabin());
  }
  function morning(){
@@ -380,7 +364,7 @@ export function mountLife(root,id,api){
    if(s.correspondence===1){
      page(L('Bologna · Sunday','Bologna · Domenica'),L('From Ada','Da Ada'),'ldvl-mail');
      const full=letter.map(read).join('\n\n');
-     speak(full);para(full,'ldvl-letter');
+     para(full,'ldvl-letter');
      append(main(L('Choose a postcard in reply','Scegli una cartolina per rispondere'),()=>open(2)),index());
      return;
    }
@@ -528,5 +512,5 @@ export function mountLife(root,id,api){
  }
  if(id==='cabin')api.lamp?.(s.lamp);
  draw(false);
- return ()=>{disposed=true;stop();};
+ return ()=>{disposed=true;};
 }

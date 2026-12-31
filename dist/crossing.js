@@ -1,9 +1,9 @@
 import {italian as it} from './locale.js';
-import {mountLife} from './life.js';
+import {mountLife} from './life.js?v=touch1';
 import {mountDiversion,resetDiversions} from './diversions.js';
 import {route,photoRecords,sourceFor,licenseFor,ccName} from './crossing-data.js';
 import {createStage} from './crossing-stage.js';
-import {crossingsAudio} from './crossing-sound.js?v=vita1';
+import {crossingsAudio} from './crossing-sound.js?v=touch1';
 import {clockText} from './ocean-clock.js';
 import {passengerNews} from './passenger-news.js';
 
@@ -39,7 +39,7 @@ const restore=()=>{
     music:raw.music!==false,photo:Number.isInteger(raw.photo)?pad(raw.photo,photoRecords.length):0};
 };
 export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPort,redraw}){
-  const stage=createStage(scene,camera,ocean,redraw),score=crossingsAudio(audio,it),p=stage.p;
+  const stage=createStage(scene,camera,ocean,redraw),score=crossingsAudio(audio),p=stage.p;
   const shell=$('tr-shell'),card=$('tr-box'),content=$('tr-body'),deck=$('tr-deck'),head=$('tr-title'),strip=$('tr-strip');
   const back=$('tr-back'),skip=$('tr-skip'),badge=$('tr-count');
   let s=restore(),writable=true,active=false,part='',mode='',dispose=null,tick=null,paused=false,scenicBack=null,origin;
@@ -147,7 +147,7 @@ export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPor
     const r=row();
     cardAt(label(r),num(cursor())+' / '+route.length+'    ·    '+clockText(r[1]),r[2],r[1]);
     const api={it,finish:()=>advance(),note,sound,look:key=>look(key),hour:h=>{p.hour=h;redraw()},
-      lamp:on=>{p.lit=!!on;redraw()},speak:text=>{score.speak(text);return !!window.speechSynthesis&&!audio.muted&&audio.volume>0}};
+      lamp:on=>{p.lit=!!on;redraw()},retune:i=>i<0?score.endTrack():score.tune(['salone','valzer','notte'][i])};
     if(['cabin','breakfast','bologna','lunch','dinner'].includes(id))dispose=mountLife(content,id,api);
     else if(['tombola','scopa','shuffle','ricordi','cinema','crossword'].includes(id))dispose=mountDiversion(content,id,api);
     else if(id==='archive')archive();
@@ -213,7 +213,7 @@ export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPor
     p.weather='rain';
     const change=k=>{
       p.weather=k;
-      rain.textContent=k==='rain'?L('Let the sun through','Fai tornare il sole'):L('Hear the rain','Ascolta la pioggia');
+      rain.textContent=k==='rain'?L('Let the sun through','Fai tornare il sole'):L('Watch the rain','Guarda la pioggia');
       deck.querySelector('p').textContent=k==='rain'?L('A shower passes over the open water. Watch from the veranda.','Un acquazzone in mare aperto. Guardalo dalla veranda.'):L('Light breaks through the clouds.','La luce filtra tra le nuvole.');
       redraw();
     };
@@ -307,24 +307,21 @@ export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPor
   function arrivalIntro(){
     skip.hidden=true;
     const bulletin=L('Good morning. In a little while we will enter the port of New York.','Signore e signori, buongiorno. Tra poco entreremo nel porto di New York.');
-    const announce='Signore e signori, buongiorno. Tra poco entreremo nel porto di New York.';
     const ticket=e('div','tr-mount');
     ticket.append(small(L('Cabin 353  ·  From the bridge','Cabina 353  ·  Dalla plancia')),h(L('Land ahead','Terra in vista')),para('“'+bulletin+'”'));
-    if(window.speechSynthesis)ticket.append(btn(L('Hear the Italian announcement','Ascolta l’annuncio'),()=>{mute(false);score.speak(announce,'it-IT')}));
     const tune=btn('',()=>{s.music=!s.music;save();tuneLabel()});
     function tuneLabel(){tune.textContent=s.music?L('Music on','Musica attiva'):L('Music off','Senza musica');tune.setAttribute('aria-pressed',s.music)}
     tuneLabel();
     content.append(ticket,para(L('Walk out on deck for the approach to New York. The view changes over about a minute. Pause anywhere.','Esci sul ponte e guarda la nave avvicinarsi a New York. La scena dura circa un minuto. Puoi fermarti quando vuoi.')),
       btn(L('Step out on deck','Esci sul ponte'),playArrival,'tr-main'),actions(tune,btn(L('Go straight to the harbor','Vai subito al porto'),()=>harbor(1))));
     content.append(small(L('An imagined arrival in the early 1960s. The distances and skyline are simplified.','Un arrivo immaginario nei primi anni Sessanta. Distanze e profilo della città sono semplificati.')));
-    if($('shipAnnouncements').checked)score.speak(announce,'it-IT')
   }
   function collectArrival(){
     s.page='arrival';s.last=true;note('New York · Our first morning in port','New York · La prima mattina in porto');mark();
   }
   function playArrival(){
-    score.cancel();if(s.music&&!audio.muted)score.tune('approach');
-    let seconds=0,cut=-1,whistle=false;
+    if(s.music&&!audio.muted)score.tune('approach');
+    let seconds=0,cut=-1;
     const pause=btn(L('Pause','Pausa'),()=>{
       paused=!paused;pause.textContent=paused?L('Resume','Riprendi'):L('Pause','Pausa');
       if(paused)score.endTrack();else if(s.music&&!audio.muted)score.tune('approach',seconds);
@@ -344,7 +341,6 @@ export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPor
       }
       p.arrival=calm()?[.2,.65,.98][cut]:seconds/62;
       p.hour=6.5+seconds*.032;strip.textContent='New York  ·  '+clockText(p.hour);
-      if(!whistle&&seconds>34){score.horn();whistle=true}
     }
     tick=roll;roll(0);
   }
@@ -361,9 +357,6 @@ export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPor
     const text=deck.querySelector('.tr-scene-copy p');
     text.textContent=it?farewell:farewell+'  ·  Every journey ends, but the memories remain.';
     text.classList.add('cv-farewell');
-    const goodbye='Signore e signori, benvenuti a New York. Il comandante e l’equipaggio vi ringraziano per aver viaggiato con noi. '+farewell;
-    if($('shipAnnouncements').checked)score.speak(goodbye,'it-IT');
-    if(window.speechSynthesis)deck.querySelector('.tr-actions').append(btn(L('Hear the farewell','Ascolta il saluto'),()=>{mute(false);score.speak(goodbye,'it-IT')}));
 
   }
   function album(){
@@ -393,7 +386,7 @@ export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPor
     center();
   }
   function mute(value){
-    audio.setMuted(value);if(value)score.cancel();
+    audio.setMuted(value);
     $('tr-quiet').textContent=value?L('Sound off','Audio spento'):L('Sound on','Audio attivo');
     $('tr-quiet').setAttribute('aria-pressed',String(!value));
   }
@@ -438,7 +431,6 @@ export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPor
   return {launch,exit,keydown,get active(){return active},get moving(){return mode==='scene'&&!paused},
     get outside(){return ['wake','sunset','sunrise','moon','stern','skyline','dolphins','harbor','liberty','pool','ships','gulls'].includes(p.key)},
     step(dt){if(tick)tick(dt)},before:stage.before,aim:stage.aim,
-    rain(density){score.shower(density*(p.key==='promenade'?.42:1))},
-    stopSpeech:score.cancel};
+    rain(density){score.shower(density*(p.key==='promenade'?.42:1))}};
 }
 

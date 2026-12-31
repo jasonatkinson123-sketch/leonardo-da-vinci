@@ -1,9 +1,10 @@
+import {fitObjects} from './ship-objects.js';
 import * as THREE from './vendor/three.module.js';
 import {furnish353} from './ship-353.js';
-import {cabinLight} from './ship-light.js?v=vita1';
-import {fitOut} from './ship-batches.js?v=vita1';
-import {shipDetails} from './ship-details.js?v=vita1';
-import {createShipMaterials,createDetailGeometries} from './materials.js?v=vita1';
+import {cabinLight} from './ship-light.js?v=touch1';
+import {fitOut} from './ship-batches.js?v=touch1';
+import {shipDetails} from './ship-details.js?v=touch1';
+import {createShipMaterials,createDetailGeometries} from './materials.js?v=touch1';
 
 /* Passenger-deck arrangement revised from the October 1959 Italian Line brochure.
    Original room order and deck assignments inform a simplified walkable model.
@@ -20,7 +21,8 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   const palette=createShipMaterials(),mats=palette.mats; textures.push(...palette.textures);
   const light=cabinLight(mats,textures);
   let cabin353;
-  const details=shipDetails({m:mats,I:instance,box,cyl,rod,texture,root,light,vase,decks,geometries});
+  const touch=fitObjects({root,instance,box,cyl,mats,texture});
+  const details=shipDetails({touch,m:mats,I:instance,box,cyl,rod,texture,root,light,vase,decks,geometries});
   function instance(kind,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){const k=kind+':'+mat.uuid;let b=batches.get(k);if(!b){b={geo:geometries[kind],mat,matrices:[]};batches.set(k,b);}tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(sx,sy,sz);tmp.updateMatrix();b.matrices.push(tmp.matrix.clone());}
   function box(mat,x,y,z,w,h,d,solid=false){instance('box',mat,x,y,z,w,h,d);if(solid)colliders.push({x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2,y1:y-h/2,y2:y+h/2});}
   function cyl(mat,x,y,z,r,h,rx=0,ry=0,rz=0){const porcelain=mat===mats.white&&r>.15&&h<.04;instance(r>.58||porcelain?'disc':r>.18?'mediumCylinder':'cylinder',porcelain?mats.porcelain:mat,x,y,z,r,h,r,rx,ry,rz);if(porcelain)instance('linenRim',mats.aqua,x,y+h/2+.003,z,r*.95,r*.95,r*.95,-Math.PI/2);}
@@ -54,7 +56,7 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
       instance('glowPlane',lightWash,x,y+.041,z,1.6,1.6,1,-Math.PI/2);
     }
   }
-  function sofa(x,y,z,mat=mats.aqua,rot=0){const c=Math.cos(rot),s=Math.sin(rot),part=(kind,px,py,pz,w,h,d,ma)=>{instance(kind,ma,x+px*c+pz*s,y+py,z-px*s+pz*c,w,h,d,0,rot,0);};
+  function sofa(x,y,z,mat=mats.aqua,rot=0){touch.seat(x,y,z,rot,'sofa');const c=Math.cos(rot),s=Math.sin(rot),part=(kind,px,py,pz,w,h,d,ma)=>{instance(kind,ma,x+px*c+pz*s,y+py,z-px*s+pz*c,w,h,d,0,rot,0);};
     part('rounded',0,.3,0,2.25,.17,.82,mats.walnut);
     for(const xx of[-.52,.52]){part('rounded',xx,.44,-.015,1.02,.25,.76,mat);part('rounded',xx,.83,.3,1.02,.68,.22,mat);}
     part('rounded',-1.08,.63,0,.18,.52,.92,mat);part('rounded',1.08,.63,0,.18,.52,.92,mat);
@@ -62,17 +64,20 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
     for(const xx of[-.52,.52])part('box',xx,.58,-.37,.89,.013,.014,mats.linen);
     const hw=rot%Math.PI===0?1.2:.55,hd=rot%Math.PI===0?.55:1.2;light.pool(x,y,z,hw*1.54,hd*1.62,.91);colliders.push({x1:x-hw,x2:x+hw,z1:z-hd,z2:z+hd,y1:y,y2:y+1.2});
   }
-  function chair(x,y,z,mat=mats.aqua,rot=0,solid=true){const c=Math.cos(rot),s=Math.sin(rot),p=(kind,a,b,d,w,h,l,m,rx=0)=>instance(kind,m,x+a*c+d*s,y+b,z-a*s+d*c,w,h,l,rx,rot,0);
+  function chair(x,y,z,mat=mats.aqua,rot=0,solid=true){touch.seat(x,y,z,rot,'chair');const c=Math.cos(rot),s=Math.sin(rot),p=(kind,a,b,d,w,h,l,m,rx=0)=>instance(kind,m,x+a*c+d*s,y+b,z-a*s+d*c,w,h,l,rx,rot,0);
     p('rounded',0,.42,0,.72,.12,.69,mats.walnut);p('rounded',0,.49,-.015,.68,.19,.65,mat);p('rounded',0,.85,.27,.74,.65,.14,mats.walnut,-.06);p('rounded',0,.86,.22,.67,.58,.13,mat,-.06);
     for(const a of[-.28,.28])for(const b of[-.24,.24]){const ax=x+a*c+b*s,az=z-a*s+b*c,baseX=x+a*1.13*c+b*1.08*s,baseZ=z-a*1.13*s+b*1.08*c;rod(mats.walnut,[baseX,y+.025,baseZ],[ax,y+.43,az],.028);}
     light.pool(x,y,z,.688,.669,.86);if(solid)colliders.push({x1:x-.4,x2:x+.4,z1:z-.4,z2:z+.4,y1:y,y2:y+1.1});
   }
   function table(x,y,z,r=.8,h=.68,cloth=false){
+    if(cloth)touch.dining(x,y,z);
+    else if(!(x===6.9&&y===decks.promenade&&z>20&&z<27))touch.add('coffee',x,y+h,z,r*2,.24,r*2);
     cyl(mats.brass,x,y+h/2,z,.047,h);cyl(mats.walnut,x,y+.045,z,.35,.065);cyl(mats.brass,x,y+.084,z,.29,.018);cyl(cloth?mats.linen:mats.ash,x,y+h,z,r,.055);
     if(cloth)instance('cloth',mats.tablecloth,x,y+h+.034,z,r,1,r);else{cyl(mats.brass,x,y+h-.012,z,r*1.01,.016);cyl(mats.ash,x,y+h+.018,z,r*.99,.025);}
     light.pool(x,y,z,r*1.48,r*1.48,.75);light.pool(x,y,z,.571,.571,.87);colliders.push({x1:x-r,x2:x+r,z1:z-r,z2:z+r,y1:y,y2:y+h+.08});
   }
   function vase(x,y,z){
+    touch.add('flowers',x,y+.33,z,.39,.58,.39);
     cyl(mats.porcelain,x,y+.12,z,.08,.23);cyl(mats.brass,x,y+.23,z,.078,.017);cyl(mats.porcelain,x,y+.038,z,.092,.07);
     for(let k=0;k<7;k++){const a=k*2.399,r=.055+(k%3)*.048,bx=x+Math.cos(a)*r,bz=z+Math.sin(a)*r,by=y+.41+(k%3)*.06;
       rod(mats.leaf,[x,y+.18,z],[bx,by,bz],.0045);
@@ -92,7 +97,7 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
     }
   }
   function planter(x,y,z){palm(x,y,z,1.0);colliders.push({x1:x-.32,x2:x+.32,z1:z-.32,z2:z+.32,y1:y,y2:y+.8});}
-  function art(x,y,z,w=3,h=1.5,rot=0,mural=false){const tx=texture(768,384,(q,W,H)=>{q.fillStyle='#cab67f';q.fillRect(0,0,W,H);q.fillStyle='#345c60';q.beginPath();q.moveTo(0,H);q.bezierCurveTo(W*.25,0,W*.4,H*.2,W*.6,H);q.fill();q.fillStyle='#ad6246';q.fillRect(W*.51,H*.1,W*.12,H*.7);q.strokeStyle='#ebe1bb';q.lineWidth=15;q.beginPath();q.moveTo(W*.1,H*.3);q.lineTo(W*.8,H*.2);q.lineTo(W*.9,H*.7);q.stroke();q.fillStyle='#2a3b39';q.beginPath();q.arc(W*.35,H*.4,H*.2,0,Math.PI*2);q.fill();});const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.16,roughness:.9,side:THREE.DoubleSide}));mesh.position.set(x,y,z);mesh.rotation.y=rot;root.add(mesh);
+  function art(x,y,z,w=3,h=1.5,rot=0,mural=false){touch.add('ricordi',x,y,z,w,h,.14);const tx=texture(768,384,(q,W,H)=>{q.fillStyle='#cab67f';q.fillRect(0,0,W,H);q.fillStyle='#345c60';q.beginPath();q.moveTo(0,H);q.bezierCurveTo(W*.25,0,W*.4,H*.2,W*.6,H);q.fill();q.fillStyle='#ad6246';q.fillRect(W*.51,H*.1,W*.12,H*.7);q.strokeStyle='#ebe1bb';q.lineWidth=15;q.beginPath();q.moveTo(W*.1,H*.3);q.lineTo(W*.8,H*.2);q.lineTo(W*.9,H*.7);q.stroke();q.fillStyle='#2a3b39';q.beginPath();q.arc(W*.35,H*.4,H*.2,0,Math.PI*2);q.fill();});const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.16,roughness:.9,side:THREE.DoubleSide}));mesh.position.set(x,y,z);mesh.rotation.y=rot;root.add(mesh);
     instance('box',mats.brass,x-Math.sin(rot)*.03,y,z-Math.cos(rot)*.03,w+.12,h+.12,.05,0,rot,0);
     if(mural && typeof Image!=='undefined'){
       const img=new Image();
@@ -114,7 +119,7 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   const originalRoomFloor=roomFloor;
   function finishFloor(y,x1,x2,z1,z2,mat=mats.carpet){originalRoomFloor(y,x1,x2,z1,z2,mat,holesAt(y));}
   function waypoint(id,x,y,z){navigationPoints.push({id,x,y,z});}
-  function landing(x1,x2,z1,z2,y,mat=mats.rubber){box(mat,(x1+x2)/2,y-.06,(z1+z2)/2,x2-x1,.12,z2-z1);rectFloor(x1,x2,z1,z2,y);}
+  function landing(x1,x2,z1,z2,y,mat=mats.rubber){box(mat,(x1+x2)/2,y-.05,(z1+z2)/2,x2-x1,.12,z2-z1);rectFloor(x1,x2,z1,z2,y);}
   function flight(id,x1,x2,z1,z2,y1,y2,labelText){
     const n=12,w=x2-x1,dy=(y2-y1)/n,len=z2-z1;
     for(let i=0;i<n;i++){const y=Math.max(y1+dy*i,y1+dy*(i+1)),z=z1+len*(i+.5)/n;box(mats.rubber,(x1+x2)/2,y-.055,z,w,.11,len/n+.015);if(id.startsWith('forward'))details.stair((x1+x2)/2,y,z1+len*(dy>0?i:i+1)/n,w);box(mats.rosewood,(x1+x2)/2,y-Math.abs(dy)/2-.04,z1+len*(dy>0?i:i+1)/n,w,Math.abs(dy),.05);}
@@ -157,9 +162,17 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
       }
       light.pool(0,y,zz,5,4,.95,true);
     }for(let z=z1+1;z<z2;z+=2.4){box(mats.rosewood,0,y+3.25,z,18.7,.07,.06);for(const x of[-7,-3.5,0,3.5,7])box(mats.rosewood,x,y+3.23,z,.055,.07,2.4);}for(let z=z1+4;z<z2-2;z+=7)for(const s of[-1,1]){sofa(s*7.4,y,z,color,s>0?Math.PI/2:-Math.PI/2);table(s*5.8,y,z,.5,.51);}art(-5.4,y+1.9,z2-.18,5.3,1.65,Math.PI);}
-  function dining(y,z1,z2,wide=true){for(let z=z1+4.2;z<z2-2.5;z+=7)for(const s of[-1,1]){const x=s*5.1;table(x,y,z,1.13,.79,true);for(let i=0;i<4;i++){const a=i*Math.PI/2;chair(x+Math.sin(a)*1.62,y,z+Math.cos(a)*1.62,i%2?mats.aqua:mats.ochre,a);cyl(mats.white,x+Math.sin(a)*.73,y+.835,z+Math.cos(a)*.73,.21,.025);details.setting(x,y,z,a,y===decks.foyer&&z1<0&&i===0);}vase(x,y+.84,z);}for(const x of[-7.6,7.6]){box(mats.rosewood,x,y+.5,z2-1.3,2.5,1,1,true);box(mats.marble,x,y+1.025,z2-1.3,2.55,.05,1.04);palm(x,y+1.06,z2-1.3,.82);}}
-  function bench(x,y,z,rot=0){light.pool(x,y,z,rot===0?1.52:.72,rot===0?.72:1.52,.8);instance('box',mats.ash,x,y+.47,z,2.1,.1,.5,0,rot,0);instance('box',mats.ash,x+Math.sin(rot)*.23,y+.85,z+Math.cos(rot)*.23,2.1,.56,.07,0,rot,0);for(const s of[-.8,.8])instance('box',mats.white,x+Math.cos(rot)*s,y+.23,z-Math.sin(rot)*s,.06,.46,.45,0,rot,0);}
-  function bedCabin(y,z,side,number,deep=9.5){details.cabin(y,z,side,number,deep);const x=side*5.9,outer=deep,inner=2.05,z1=z-4.45,z2=z+4.45;box(mats.cream,side*(outer+inner)/2,y+1.62,z1,outer-inner,3.24,.14,true);box(mats.cream,side*(outer+inner)/2,y+1.62,z2,outer-inner,3.24,.14,true);partitionX(y,side*inner,z1,z2,z,mats.rosewood);finishFloor(y,side<0?-outer:-(-inner),side<0?-inner:outer,z1+.08,z2-.08,mats.carpet);
+  function dining(y,z1,z2,wide=true){for(let z=z1+4.2;z<z2-2.5;z+=7)for(const s of[-1,1]){const x=s*5.1;table(x,y,z,1.13,.79,true);for(let i=0;i<4;i++){const a=i*Math.PI/2;chair(x+Math.sin(a)*1.62,y,z+Math.cos(a)*1.62,i%2?mats.aqua:mats.ochre,a);cyl(mats.white,x+Math.sin(a)*.73,y+.835,z+Math.cos(a)*.73,.21,.025);details.setting(x,y,z,a,i===0);}vase(x,y+.84,z);}for(const x of[-7.6,7.6]){box(mats.rosewood,x,y+.5,z2-1.3,2.5,1,1,true);box(mats.marble,x,y+1.025,z2-1.3,2.55,.05,1.04);palm(x,y+1.06,z2-1.3,.82);}}
+  function bench(x,y,z,rot=0){touch.seat(x,y,z,rot,'bench');light.pool(x,y,z,rot===0?1.52:.72,rot===0?.72:1.52,.8);instance('box',mats.ash,x,y+.47,z,2.1,.1,.5,0,rot,0);instance('box',mats.ash,x+Math.sin(rot)*.23,y+.85,z+Math.cos(rot)*.23,2.1,.56,.07,0,rot,0);for(const s of[-.8,.8])instance('box',mats.white,x+Math.cos(rot)*s,y+.23,z-Math.sin(rot)*s,.06,.46,.45,0,rot,0);}
+  function bedCabin(y,z,side,number,deep=9.5){
+    touch.seat(side*7.4,y,z,side*Math.PI/2,'bed');
+    if(number!==353){
+      touch.add('ticket',side*3.9,y+.8,z-2.7,1.74,.45,.77);
+      touch.add('dressup',side*(deep-.63),y+1.12,z+3.0,1.15,2.24,.75);
+    }else{
+      touch.add('dressup',7.34,y+1.92,z+4.13,1.35,1.27,.24);
+    }
+    details.cabin(y,z,side,number,deep);const x=side*5.9,outer=deep,inner=2.05,z1=z-4.45,z2=z+4.45;box(mats.cream,side*(outer+inner)/2,y+1.62,z1,outer-inner,3.24,.14,true);box(mats.cream,side*(outer+inner)/2,y+1.62,z2,outer-inner,3.24,.14,true);partitionX(y,side*inner,z1,z2,z,mats.rosewood);finishFloor(y,side<0?-outer:-(-inner),side<0?-inner:outer,z1+.08,z2-.08,mats.carpet);
     box(mats.walnut,side*7.4,y+.32,z,1.6,.64,2.35,true);box(mats.linen,side*7.4,y+.68,z,1.56,.18,2.3);box(mats.aqua,side*7.4,y+.81,z+.62,1.58,.07,.7);box(mats.rosewood,side*7.4,y+.86,z-1.23,1.7,1.7,.1);box(mats.ash,side*3.9,y+.38,z-2.7,1.7,.76,.66,true);chair(side*4.1,y,z-1.6,mats.coral,0);if(number===353){
       cabin353=furnish353({root,m:mats,I:instance,box,rod,texture,light,vase,geometries,colliders,y,z});
     }else box(mats.rosewood,side*(outer-.63),y+1.12,z+3.0,1.15,2.24,.75,true);
@@ -169,6 +182,7 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
     box(mats.pooltile,0,y+.1,z,width+.6,.2,length+.6,true);box(mats.pool,0,y+.225,z,width,.035,length);
     for(const x of[-width/2-.35,width/2+.35])box(mats.linen,x,y+.24,z,.32,.18,length+.95);
     for(const zz of[z-length/2-.35,z+length/2+.35])box(mats.linen,0,y+.24,zz,width+1.0,.18,.32);
+    touch.add('pond',0,y+.216,z,width,.19,length);
     details.basin(y,z,width,length);
     const viewingZ=z-length/2-2.3;destination(id,name,deckName,0,y,viewingZ,Math.PI,'Open water, deck chairs, and an uninterrupted ocean horizon.');waypoint(id+'-aft',0,y,z+length/2+1.4);
   }
@@ -328,8 +342,8 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   for(const x of[-5.2,5.2]){box(mats.dark,x,u+.52,-66.5,3.5,1.04,1.0,true);instance('box',mats.black,x,u+1.1,-66.5,3.6,.08,1.1,.17,0,0);for(const dx of[-1,0,1]){cyl(mats.brass,x+dx,u+1.18,-66.5,.19,.03,.17,0,0);cyl(mats.linen,x+dx,u+1.2,-66.5,.16,.025,.17,0,0);rod(mats.black,[x+dx,u+1.22,-66.5],[x+dx+.1,u+1.23,-66.54],.009);}}
   // Clear forward bridge glazing, with a centre door to the foredeck.
   for(const x of[-4.8,4.8]){box(mats.glass,x,u+1.9,-69,6.6,2.15,.025);box(mats.white,x,u+.45,-69,6.6,.9,.1,true);box(mats.white,x,u+3.12,-69,6.6,.3,.15);for(const dx of[-3.3,-1.1,1.1,3.3])box(mats.white,x+dx,u+1.9,-69,.07,2.7,.12);colliders.push({x1:x-3.3,x2:x+3.3,z1:-69.08,z2:-68.92,y1:u,y2:u+3.2});}
-  box(mats.rosewood,0,u+.56,-64.7,.65,1.12,.7,true);const wheel=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,8,32),mats.ash);wheel.position.set(0,u+1.3,-64.25);root.add(wheel);for(let i=0;i<8;i++){const a=i*Math.PI/4;rod(mats.brass,[0,u+1.3,-64.25],[Math.sin(a)*.58,u+1.3+Math.cos(a)*.58,-64.25],.025);}cyl(mats.brass,0,u+1.3,-64.24,.11,.1,Math.PI/2);
-  for(const x of[-2,2]){cyl(mats.brass,x,u+.63,-64.0,.1,1.25);cyl(mats.brass,x,u+1.3,-64,.29,.16,Math.PI/2);cyl(mats.linen,x,u+1.3,-63.9,.25,.025,Math.PI/2);rod(mats.black,[x,u+1.3,-63.85],[x+.15,u+1.5,-63.85],.018);}
+  box(mats.rosewood,0,u+.56,-64.7,.65,1.12,.7,true);const wheel=new THREE.Mesh(new THREE.TorusGeometry(.48,.035,8,32),mats.ash);wheel.position.set(0,u+1.3,-64.25);root.add(wheel);cyl(mats.brass,0,u+1.3,-64.24,.11,.1,Math.PI/2);
+  for(const x of[-2,2]){cyl(mats.brass,x,u+.63,-64.0,.1,1.25);cyl(mats.brass,x,u+1.3,-64,.29,.16,Math.PI/2);cyl(mats.linen,x,u+1.3,-63.9,.25,.025,Math.PI/2);}
   box(mats.ash,4.8,u+.84,-55.2,3.8,.16,2.4,true);for(const x of[3.2,6.4])for(const z of[-56.1,-54.3])box(mats.rosewood,x,u+.4,z,.1,.8,.1);box(mats.linen,4.8,u+.94,-55.2,3.4,.025,1.9);for(let z=-55.9;z<-54.5;z+=.28)box(mats.aqua,4.8,u+.959,z,3.0,.007,.009);
   for(const s of[-1,1])windowWall(u,s*8.8,-48,30,[-41,-22,12,27],mats.cream);
   cabinRows(u,[-42,-13,-2],500,8.6);finishFloor(u,-8.6,8.6,-38,-20,mats.rubber);finishFloor(u,-8.6,8.6,13,30,mats.rubber);wallZ(u,30,-8.8,8.8,mats.cream,true);
@@ -436,6 +450,7 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
     {id:'touristdining',deckId:'upper',roomId:'touristdining',y:low,z:69.83,venue:'Ristorante',className:'Classe turistica · Tourist class'},
   ];
   for(const spec of restaurantBoards){const supplied=menuBoards?.[spec.id];const content=supplied&&typeof supplied==='object'?supplied:{};const lines=Array.isArray(content.lines)?content.lines.slice(0,6).map(String):[];
+    touch.add('menu',3.1,spec.y+1.53,spec.z,1.29,1.68,.12,{room:spec.roomId,board:true});
     worldPlaque({id:'menu-'+spec.id,kind:'menu',menuId:content.menuId||spec.id,roomId:spec.roomId,deckId:spec.deckId,x:3.1,y:spec.y,z:spec.z,centerY:1.53,width:1.25,height:1.62,pixelWidth:1200,pixelHeight:1600,rotation:Math.PI,viewDistance:1.8,title:spec.venue+' menu'},(q,w,h)=>{
       signBorder(q,w,h,true);const ink='#34413b',gold='#8d7048';signText(q,'LEONARDO DA VINCI',w/2,111,43,w-140,gold,'Georgia','400','center');signText(q,spec.venue,w/2,251,83,w-150,ink,'Georgia','400','center');signText(q,spec.className,w/2,333,42,w-150,gold,'Arial','400','center');
       signText(q,content.heading||'MENU',w/2,464,104,w-160,ink,'Georgia','400','center');if(content.subheading)signText(q,content.subheading,w/2,556,49,w-170,ink,'Georgia','400','center');
@@ -486,8 +501,9 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
 
   for(const [x,y,z]of[[0,p+2.4,-48],[0,p+2.4,-5],[0,f+2.4,-6],[0,f+2.4,42]]){const light=new THREE.PointLight(0xffd6a0,3.2,23,1.6);light.position.set(x,y,z);root.add(light);lamps.push({light,material:mats.glow,baseIntensity:3.2});}
   details.dress();
+  touch.finish(decks);
   light.finish(colliders);
-  const cull=fitOut(root,batches,mats);
+  const cull=fitOut(root,batches,mats,stairs);
   const keyLight=scene.getObjectByName('Afternoon sunlight');
   function update(dt,elapsed,night=0,camera,low=false){
     cull(camera,low);
@@ -500,5 +516,5 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
     for(const k of ['cream','white','ash','walnut','rosewood','rubber','carpet','carpetWine','carpetOlive','linen','aqua','coral','ochre'])mats[k].emissiveIntensity=.06+night*.23;
   }
   const defaultStart=destinations.find(d=>d.id==='promenade');
-  return {root,cabinObjects:cabin353.objects,setCabinLamp:cabin353.setLamp,setOutfit:cabin353.setOutfit,setPerfume:cabin353.setPerfume,setLuggageName:cabin353.setLuggageName,colliders,floors,zones,destinations,lamps,decks,update,stairs,navigationPoints,signposts,journeyArtifacts,updateArtifact,setJourneyActive,defaultStart,layoutVersion:2};
+  return {root,objects:touch.items,cabinObjects:cabin353.objects,setCabinLamp:cabin353.setLamp,setOutfit:cabin353.setOutfit,setPerfume:cabin353.setPerfume,setLuggageName:cabin353.setLuggageName,colliders,floors,zones,destinations,lamps,decks,update,stairs,navigationPoints,signposts,journeyArtifacts,updateArtifact,setJourneyActive,defaultStart,layoutVersion:2};
 }
