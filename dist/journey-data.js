@@ -1,3 +1,4 @@
+import { localizedStops } from './locale.js';
 import { FACTS, MENUS } from './facts-data.js';
 
 // These keepsakes are newly designed game objects, not replicas of original
@@ -157,7 +158,7 @@ function deepFreeze(value) {
 
 // Coordinates are floor heights. Ship geometry supplies the display's height.
 // The ship builder checked all eight anchors for clearance and visibility.
-export const JOURNEY_STOPS = deepFreeze(stops.map(stop => ({
+export const JOURNEY_STOPS = deepFreeze(localizedStops(stops).map(stop => ({
   ...stop,
   // Keep factual provenance attached even though the gentle reading is shorter
   // than the complete historical cards used elsewhere in the walkthrough.

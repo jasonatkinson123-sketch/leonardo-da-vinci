@@ -38,6 +38,7 @@ const skyFragment = `
   uniform float uTime;
   uniform float uNight;
   uniform float uSunset;
+  uniform bool uGentle;
   uniform float uSunVisible;
   uniform vec3 uTop;
   uniform vec3 uMid;
@@ -67,7 +68,7 @@ const skyFragment = `
     if (cloudBand > 0.001) {
       vec2 cloudP = d.xz / max(0.10,d.y+0.16);
       cloudP = cloudP*vec2(0.52,1.60) + vec2(uTime*0.0015,0.0);
-      float cloudN = fbm(cloudP*2.0 + vec2(8.8,1.4));
+      float cloudN = uGentle ? .36+noise21(cloudP*2.0)*.49 : fbm(cloudP*2.0 + vec2(8.8,1.4));
       float thin = smoothstep(0.57,0.76,cloudN);
       float cloud = thin * cloudBand * (0.52-0.30*uNight);
       vec3 cloudColor = uCloud + uSunColor*pow(sunDot,7.0)*0.10*(1.0-uNight);
@@ -108,6 +109,7 @@ const waterFragment = `
   uniform float uTime;
   uniform float uNight;
   uniform float uSunset;
+  uniform bool uGentle;
   uniform float uSunVisible;
   uniform vec3 uTop;
   uniform vec3 uMid;
@@ -132,7 +134,7 @@ const waterFragment = `
     float nz=cos(p.x*0.034+p.y*0.021-uTime*0.48)*0.004;
     nx+=cos(p.x*0.22-p.y*0.16+uTime*0.70)*0.018;
     nz-=cos(p.x*0.22-p.y*0.16+uTime*0.70)*0.014;
-    if (detailFade > 0.001) {
+    if (!uGentle && detailFade > 0.001) {
       nx+=cos(p.x*0.72+p.y*0.49-uTime*1.15)*0.026*detailFade;
       nz+=cos(p.x*0.72+p.y*0.49-uTime*1.15)*0.018*detailFade;
       nx+=sin(p.x*1.39-p.y*1.13+uTime*1.4)*0.014*detailFade;
@@ -144,7 +146,7 @@ const waterFragment = `
     vec3 N=normalize(vec3(-nx,1.0,-nz));
     vec3 R=reflect(-V,N);
     float fresnel=0.04+0.96*pow(1.0-max(0.0,dot(V,N)),4.5);
-    vec3 depth=mix(vec3(0.007,0.103,0.152),vec3(0.0016,0.0075,0.023),uNight);
+    vec3 depth=mix(vec3(0.003,0.086,0.166),vec3(0.0016,0.0075,0.023),uNight);
     depth*=0.89+0.11*sin(p.x*0.018+p.y*0.024-uTime*0.3);
     vec3 water=mix(depth,reflectedSky(R)*0.86,0.23+fresnel*0.66);
 
@@ -152,7 +154,9 @@ const waterFragment = `
       vec3 sunHalf=normalize(V+uSunDir);
       float sunSparkle=pow(max(0.0,dot(N,sunHalf)),700.0);
       float sunRibbon=pow(max(0.0,dot(R,uSunDir)),140.0);
-      water+=uSunColor*(sunSparkle*1.35+sunRibbon*0.13)*uSunVisible;
+      float track=pow(max(dot(normalize(R.xz),normalize(uSunDir.xz)),0.0),65.);
+      float shimmer=smoothstep(.55,.82,noise21(p*vec2(.38,.73)+uTime*.65));
+      water+=uSunColor*(sunSparkle*1.35+sunRibbon*0.20+track*shimmer*(.24+uSunset*.76)*detailFade)*uSunVisible;
     }
     if (uNight > 0.001) {
       vec3 moonHalf=normalize(V+uMoonDir);
@@ -166,15 +170,22 @@ const waterFragment = `
       float aft=max(0.0,p.y-104.0);
       float wakeExtent=smoothstep(104.0,130.0,p.y)*(1.0-smoothstep(380.0,900.0,p.y));
       float wakeWidth=10.0+aft*0.095;
-      float edge=exp(-pow((abs(p.x)-wakeWidth)/(2.1+aft*0.011),2.0));
-      float sideWake=exp(-pow((abs(p.x)-14.4)/1.9,2.0))*smoothstep(-100.0,-75.0,p.y)*(1.0-smoothstep(93.0,126.0,p.y));
-      if (edge*wakeExtent+sideWake > 0.001) {
-        float wakeNoise=fbm(vec2(p.x*0.16,(p.y-uTime*3.8)*0.18));
-        wake=edge*wakeExtent*smoothstep(0.40,0.72,wakeNoise)*0.15;
-        wake+=sideWake*smoothstep(0.52,0.82,wakeNoise)*0.07;
+      float deltaEdge=(abs(p.x)-wakeWidth)/(2.1+aft*0.011);
+      float deltaSide=(abs(p.x)-14.4)/1.9;
+      float edge=exp(-deltaEdge*deltaEdge);
+      float sideWake=exp(-deltaSide*deltaSide)*smoothstep(-100.0,-75.0,p.y)*(1.0-smoothstep(93.0,126.0,p.y));
+      float path=1.-smoothstep(.52,1.17,abs(p.x)/wakeWidth);
+      if (wakeExtent*(edge+path)+sideWake > 0.001) {
+        vec2 foam=vec2(p.x*.32,(p.y-uTime*5.6)*.21);
+        float wakeNoise=uGentle?noise21(foam):fbm(foam);
+        float ribbons=.55+.45*sin(p.x*1.7+sin(foam.y*1.3)+wakeNoise*4.);
+        wake=path*wakeExtent*(.115+.58*smoothstep(.28,.79,wakeNoise)*ribbons);
+
+        wake+=edge*wakeExtent*smoothstep(0.23,0.72,wakeNoise)*0.64;
+        wake+=sideWake*smoothstep(0.52,0.82,wakeNoise)*0.44;
       }
     }
-    water=mix(water,mix(vec3(0.40,0.63,0.69),vec3(0.06,0.11,0.18),uNight),wake);
+    water=mix(water,mix(vec3(0.67,0.91,0.93),vec3(0.055,0.12,0.18),uNight),min(.9,wake));
 
     float haze=1.0-exp(-distanceToEye*0.00035);
     water=mix(water,uHorizon*0.81,haze*0.72);
@@ -212,8 +223,8 @@ const starFragment=`
 `;
 
 const palettes=[
-  {p:0.00,top:'#287ca5',mid:'#81b9d1',horizon:'#c2dbe0',cloud:'#ecf0e9',sun:'#fff5d6'},
-  {p:0.28,top:'#346f9d',mid:'#9bb6ce',horizon:'#e6d0b3',cloud:'#f3e8d5',sun:'#ffde9c'},
+  {p:0.00,top:'#105d9b',mid:'#61add4',horizon:'#b8dce9',cloud:'#ecf0e9',sun:'#fff5d6'},
+  {p:0.28,top:'#255e97',mid:'#86b7d7',horizon:'#f3d7ad',cloud:'#f3e8d5',sun:'#ffde9c'},
   {p:0.47,top:'#415584',mid:'#b39bb4',horizon:'#f1ac70',cloud:'#eab4a0',sun:'#ffc373'},
   {p:0.57,top:'#393d6d',mid:'#ae6c90',horizon:'#ee8c56',cloud:'#d88e9b',sun:'#ffac58'},
   {p:0.67,top:'#222d55',mid:'#66577c',horizon:'#b57582',cloud:'#9b6c88',sun:'#e89069'},
@@ -226,7 +237,7 @@ const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 
 export function createEnvironment(scene,renderer) {
   const uniforms={
-    uTime:{value:0},uNight:{value:0},uSunset:{value:0},uSunVisible:{value:1},
+    uGentle:{value:false},uTime:{value:0},uNight:{value:0},uSunset:{value:0},uSunVisible:{value:1},
     uTop:{value:new THREE.Color()},uMid:{value:new THREE.Color()},uHorizon:{value:new THREE.Color()},
     uCloud:{value:new THREE.Color()},uSunColor:{value:new THREE.Color()},
     uSunDir:{value:new THREE.Vector3(0.70,0.65,-0.29).normalize()},
@@ -240,7 +251,7 @@ export function createEnvironment(scene,renderer) {
   scene.add(sky);
 
   const waterMaterial=new THREE.ShaderMaterial({uniforms,vertexShader:waterVertex,fragmentShader:waterFragment,side:THREE.FrontSide,toneMapped:true});
-  const waterGeometry=new THREE.PlaneGeometry(12000,12000,144,144);
+  const waterGeometry=new THREE.PlaneGeometry(12000,12000,64,64);
   waterGeometry.rotateX(-Math.PI/2);
   const water=new THREE.Mesh(waterGeometry,waterMaterial);
   water.name='Atlantic Ocean';water.frustumCulled=false;water.renderOrder=900;
@@ -275,17 +286,18 @@ export function createEnvironment(scene,renderer) {
   scene.fog=new THREE.FogExp2(0xc2dbe0,0.00017);
 
   const env={sunLight,hemiLight,moonLight,ambientLight:ambient,night:0,sky,water,stars,
-    update(elapsed,phase,camera){
+    update(elapsed,phase,camera,low=false){
+      uniforms.uGentle.value=low;
       phase=clamp(phase);uniforms.uTime.value=elapsed;
       let j=0;while(j<palettes.length-2&&phase>palettes[j+1].p)j++;
       const a=palettes[j],b=palettes[j+1],t=smooth(a.p,b.p,phase);
       for(const [name,key] of [['uTop','top'],['uMid','mid'],['uHorizon','horizon'],['uCloud','cloud'],['uSunColor','sun']])uniforms[name].value.copy(a[key]).lerp(b[key],t);
-      env.night=smooth(0.64,0.94,phase);uniforms.uNight.value=env.night;
+      env.night=smooth(0.56,0.91,phase);uniforms.uNight.value=env.night;
       stars.visible=env.night>0.001;
       uniforms.uSunset.value=smooth(0.18,0.48,phase)*(1-smooth(0.65,0.82,phase));
       // The sun crosses the actual horizon near 62% of the voyage's light cycle.
       const altitude=THREE.MathUtils.lerp(0.88,-0.53,phase);
-      const azimuth=THREE.MathUtils.lerp(-0.40,-0.12,phase);
+      const azimuth=THREE.MathUtils.lerp(-0.32,1.43,smooth(.08,.59,phase));
       uniforms.uSunDir.value.set(Math.cos(altitude)*Math.cos(azimuth),Math.sin(altitude),Math.cos(altitude)*Math.sin(azimuth));
       uniforms.uSunVisible.value=1-smooth(0.60,0.66,phase);
       const moonAlt=THREE.MathUtils.lerp(0.12,0.53,smooth(0.6,1.0,phase));

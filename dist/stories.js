@@ -1,3 +1,4 @@
+import { italian } from './locale.js';
 import {FACTS,FACT_SOURCES,MENUS} from './facts-data.js';
 import {DiscoveryEngine} from './discovery-engine.js';
 
@@ -5,7 +6,7 @@ const STORAGE='leonardo-stories-v1';
 const $=id=>document.getElementById(id);
 const el=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text!==undefined)n.textContent=text;return n;};
 
-export function createStories({openNotebook,focusWorld}) {
+export function createStories({openNotebook,focusWorld,travelToRoom}) {
   let stored={};try{stored=JSON.parse(localStorage.getItem(STORAGE))||{};}catch{}
   const card=$('factCard');const touching=new Set();let hovered=false,focused=false,currentZone=null,signposts=[],progressTimer=0,filter='nearby',query='';
   const persist=()=>{try{localStorage.setItem(STORAGE,JSON.stringify({version:1,seen:[...engine.seen],enabled:engine.enabled,extraTime:engine.extraTime}));}catch{}};
@@ -74,7 +75,30 @@ export function createStories({openNotebook,focusWorld}) {
     for(const b of document.querySelectorAll('[data-story-filter]')){const selected=b.dataset.storyFilter===filter;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));}
     const result=$('storyResults');result.replaceChildren();
     const q=query.trim().toLocaleLowerCase();
-    if(filter==='menus'){
+    result.classList.toggle('heritage',filter==='heritage');
+    if(filter==='heritage'){
+      const L=(en,it)=>italian?it:en;
+      $('storyIntro').textContent=L('Visit the room in the game, then compare it with a period photograph in the museum collection. The colour illustrations are new. Archive links open in a separate tab.','Visita la sala nel gioco e confrontala con una fotografia dell’epoca. Le illustrazioni a colori sono nuove. Le schede degli archivi si aprono in un’altra scheda.');
+      const places=[
+        ['foyer','foyerPhoto',0,L('Look up at the three ceiling lights, then down at the mustard floor. Which catches your eye first?','Guarda le tre luci sul soffitto, poi il pavimento color senape. Che cosa attira prima lo sguardo?')],
+        ['dining','capriPhoto',1,L('Look at the spacing of the tables and the art on the walls. The Riviera mosaic in our dining room is a new design.','Osserva le distanze fra i tavoli e le opere alle pareti. Il mosaico della Riviera nel gioco è una nuova creazione.')],
+        ['cabin','singleCabin',null,L('Compare the storage space and the little writing surface in our cabin with a period photograph of a single outside cabin.','Confronta gli armadi e lo scrittoio della nostra cabina con la foto di una singola esterna dell’epoca.')],
+        ['portofino','portofinoClass',null,L('Follow the line from the sheltered seating to the open pool deck. How would you arrange the chairs?','Segui il percorso dai posti al coperto alla piscina all’aperto. Come disporresti le poltrone?')],
+        ['ballroom','salonePhoto',null,L('Look across the dance floor and up into the ceiling lattice. The model leaves space to walk freely.','Osserva la pista da ballo e il reticolo sul soffitto. Nel modello c’è spazio per passeggiare liberamente.')],
+        ['cabindining','tivoliPhoto',null,L('Compare the cabin-class restaurant with Capri. Notice how the seats are grouped at each table.','Confronta il ristorante di classe cabina con il Capri. Osserva la disposizione dei posti a tavola.')],
+        ['promenade','plan1959',null,L('Trace a walk from the promenade to the three terraces on this early passenger plan, printed before the ship entered service.','Segui la passeggiata fino alle tre terrazze su questa pianta stampata prima dell’entrata in servizio.')],
+      ];
+      for(const [room,id,pic,caption] of places){
+        const source=FACT_SOURCES[id];if(!source||q&&![caption,source.title,source.context].join(' ').toLocaleLowerCase().includes(q))continue;
+        const box=el('article','archive-story');
+        box.append(el('p','story-kicker',id==='plan1959'?L('Passenger plan','Pianta della nave'):L('Photo archive','Archivio fotografico')),el('h3',null,source.title));
+        if(pic!==null){const art=el('div','paper-scene');art.dataset.pic=pic;box.append(art)}
+        box.append(el('p',null,caption));
+        const go=el('button',null,L('Visit aboard','Visita a bordo'));go.onclick=()=>travelToRoom(room);
+        const original=el('a',null,L('Open the original record ↗','Apri la scheda originale ↗'));original.href=source.url;original.target='_blank';original.rel='noopener noreferrer';
+        box.append(go,original);result.append(box);
+      }
+    }else if(filter==='menus'){
       $('storyIntro').textContent='Selected dishes from surviving ship menus. Dates and passenger classes are shown where the printed source establishes them.';
       for(const menu of MENUS.filter(m=>!q||JSON.stringify(m).toLocaleLowerCase().includes(q)))result.append(menuArticle(menu));
     }else{

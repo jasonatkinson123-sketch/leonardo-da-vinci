@@ -8,13 +8,16 @@
   <meta name="description" content="Wander the quiet decks of Leonardo da Vinci on the open Atlantic. A peaceful first-person voyage from afternoon to a starry, moonlit night.">
   <title>Leonardo da Vinci</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23112831'/%3E%3Cpath d='M9 38h46l-8 13H20zM22 25h23v13H22zM31 15h8v10h-8z' fill='%23ebdbb4'/%3E%3Cpath d='M5 55q7-5 14 0t14 0 14 0 12 0' fill='none' stroke='%23789ba0' stroke-width='3'/%3E%3C/svg%3E">
+  <link rel="preload" href="./assets/sailing.webp" as="image">
   <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./passage.css">
+  <link rel="stylesheet" href="./activities.css">
 </head>
 <body>
   <canvas id="world" aria-label="First-person view aboard Leonardo da Vinci" tabindex="0"></canvas>
   <div id="shade" aria-hidden="true"></div>
   <section id="welcome" aria-labelledby="title">
-    <div class="welcome-rule" aria-hidden="true"></div>
+    <button class="language" id="language" lang="it" data-no-translate>Italiano</button><div class="welcome-rule" aria-hidden="true"></div>
     <div class="welcome-content">
       <div class="line-mark" aria-hidden="true"><span></span><svg viewBox="0 0 64 40"><path d="M7 25h50l-8 11H17zM20 14h28v11H20zM28 4h11v10H28z"/></svg><span></span></div>
       <p class="eyebrow">Italian Line · On the open Atlantic</p>
@@ -45,6 +48,9 @@
       <h2 id="journeyHudTitle"></h2><p id="journeyHudCopy"></p>
       <button id="journeyHudAction" class="primary"></button>
     </section>
+    <button id="atRest" hidden></button>
+    <div id="seated" hidden><button class="primary" id="backFromSeat"></button><button id="swapView" hidden></button><button id="linger" hidden></button></div>
+    <div id="farewell" hidden lang="it" data-no-translate>Grazie per aver viaggiato con noi.<small id="farewellEnglish" lang="en">Thank you for sailing with us.</small></div>
     <div id="toast" role="status" aria-live="polite"></div>
     <aside id="factCard" class="fact-card" aria-label="A story from the ship" hidden>
       <div class="fact-top"><span id="factCategory">Life aboard</span><button id="factDismiss" aria-label="Dismiss this fact">×</button></div>
@@ -70,6 +76,11 @@
         <label class="range-label" for="volume">Ocean & room ambience <output id="volumeOutput">55%</output></label>
         <input id="volume" type="range" min="0" max="100" value="55">
         <div class="setting-row"><label for="mute">Quiet mode</label><input id="mute" type="checkbox" role="switch"></div>
+        <div class="setting-row"><label for="shipEffects" id="fxText"></label><input type="checkbox" id="shipEffects" role="switch" checked></div>
+        <div class="setting-row"><label for="shipAnnouncements" id="paText"></label><input type="checkbox" id="shipAnnouncements" role="switch"></div>
+        <div class="setting-row"><label for="danceMusic" id="danceText"></label><input type="checkbox" id="danceMusic" role="switch"></div>
+        <p class="note" id="danceNote"></p>
+        <button id="takeMeDancing"></button>
         <p class="note" id="audioStatus">Ocean wash outside; soft turbine and ventilation sounds within.</p>
         <hr>
         <div class="setting-row"><label for="factsEnabled">Facts as you explore</label><input id="factsEnabled" type="checkbox" role="switch" checked></div>
@@ -79,18 +90,19 @@
         <hr>
         <div class="setting-row"><label for="quality">Picture quality</label><select id="quality"><option value="auto">Automatic</option><option value="high">High</option><option value="low">Gentle on battery</option></select></div>
         <div class="setting-row"><label for="walkSpeed">Walking pace</label><select id="walkSpeed"><option value="1.65">Unhurried</option><option value="2.6" selected>Comfortable</option><option value="4">Brisk</option></select></div>
+        <button id="setLanguage" class="language" lang="it" data-no-translate>Italiano</button>
         <div class="panel-actions"><button id="fullscreenButton">Full screen</button><button id="hideControlsButton">Hide controls</button><button id="returnWelcome">Title screen</button></div>
         <p class="note">Your location and preferences are saved on this device. The camera stays steady while you walk.</p>
       </div>
       <div id="guidePanel" hidden>
         <p class="panel-intro">Seven decks to wander. Follow the stairs, or choose a place to begin.</p>
         <div id="deckMap" aria-label="Schematic ship deck guide"></div>
-        <div id="destinationList"></div>
+        <details id="viewTour"><summary id="seatTitle"></summary><div id="seatList"></div></details><div id="destinationList"></div>
         <p class="note">Bow is forward; the three pool terraces step down toward the stern. Room names appear as you enter. The diagram shows the deck order, not exact proportions.</p>
       </div>
       <div id="storiesPanel" hidden>
         <p id="storyCount" class="story-count"></p>
-        <div class="story-filters" aria-label="Story collection"><button data-story-filter="nearby" aria-pressed="true">Nearby</button><button data-story-filter="menus" aria-pressed="false">Menus</button><button data-story-filter="found" aria-pressed="false">Encountered</button><button data-story-filter="all" aria-pressed="false">All stories</button></div>
+        <div class="story-filters" aria-label="Story collection"><button data-story-filter="nearby" aria-pressed="true">Nearby</button><button data-story-filter="menus" aria-pressed="false">Menus</button><button data-story-filter="found" aria-pressed="false">Encountered</button><button data-story-filter="all" aria-pressed="false">All stories</button><button id="heritageTab" data-story-filter="heritage" aria-pressed="false"></button></div>
         <label class="sr-only" for="storySearch">Search stories and menus</label><input id="storySearch" type="search" placeholder="Find a room, dish, or detail…" autocomplete="off">
         <p id="storyIntro" class="panel-intro"></p>
         <div id="storyResults"></div>

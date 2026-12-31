@@ -1,0 +1,225 @@
+/* Printed stationery for the eight optional passenger experiences. */
+.pa {
+  --pa-ink:#193b40;
+  --pa-red:#8a3c26;
+  --pa-brass:#b4884c;
+  --pa-surf:#1b5255;
+  --pa-paper:#fff5df;
+  --pa-hair:#b99e72;
+  font:1.08rem/1.44 system-ui,-apple-system,sans-serif;
+  overflow-wrap:anywhere;
+  min-width:0;
+  margin:0 0 1em;
+  scroll-margin-block:12px;
+  color-scheme:light;
+}
+body.large-reading .pa{font-size:1.28rem}
+.pa .pa-paper{
+  position:relative;
+  padding:clamp(18px,4%,30px);
+  background:radial-gradient(ellipse at 33% 3%,#fffbec 0%,#fcf1d9 66%,#f3e2bf 100%);
+  color:var(--pa-ink);
+  border:1px solid #f8dfaf;
+  border-radius:5px;
+  box-shadow:0 5px 12px #051f2730;
+  scroll-margin-top:10px;
+}
+.pa .pa-paper:before{
+  position:absolute;inset:7px;pointer-events:none;
+  content:"";border:1px solid #b1834e83;
+}
+.pa .pa-paper>*{position:relative}
+.pa .pa-caption,.pa .pa-rule,.pa .pa-newsline{
+  font:650 .79em/1.42 system-ui,sans-serif;letter-spacing:.105em;
+  text-transform:uppercase;color:var(--pa-red);
+}
+.pa .pa-rule{padding:7px 0;margin:8px 0;border-block:1px solid var(--pa-hair);text-align:center}
+.pa .pa-title{
+  margin:4px 0 .52em;font:400 1.58em/1.14 Georgia,serif;
+  color:var(--pa-ink);letter-spacing:-.018em;outline:none;
+}
+.pa .pa-paper .pa-text{margin:11px 0;color:var(--pa-ink);font:inherit}
+.pa .pa-text:last-child{margin-bottom:0}
+.pa .pa-paper .pa-fine{color:#43504a;font:.91em/1.45 system-ui;margin:10px 0}
+.pa .pa-link{
+  display:block;color:#114e56;text-underline-offset:4px;
+  min-height:50px;line-height:1.35;padding:12px 0 5px;font-size:.96em;max-width:max-content;
+}
+.pa .pa-btn{
+  display:block;min-width:0;overflow-wrap:anywhere;text-align:center;
+  min-height:56px;margin:0;padding:.65em .85em;border-radius:6px;
+  font:550 1em/1.34 system-ui;background:#fffbee;border:1.5px solid #447073;
+  color:var(--pa-ink);
+}
+.pa .pa-btn:hover{background:#f5e5c0;border-color:var(--pa-ink)}
+.pa .pa-btn.pa-main,.pa .pa-btn[aria-pressed=true]{
+  background:var(--pa-surf);color:#fffaed;border-color:transparent;
+  box-shadow:0 2px 3px #122e3317;
+}
+.pa .pa-btn.pa-main:hover{background:#133e41}
+.pa .pa-paper :is(a,button,textarea):focus-visible{outline:3px solid var(--pa-red);outline-offset:3px}
+.pa .pa-paper .pa-main{width:100%;margin-top:12px}
+.pa .pa-btn.pa-again{
+  text-decoration:underline;text-underline-offset:4px;
+  margin-top:7px;min-height:50px;background:transparent;
+  padding:.5em .1em;font-size:.94em;border-color:transparent;
+}
+.pa .pa-options,.pa .pa-tools{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+.pa .pa-options .pa-btn{flex:1 1 150px}
+.pa .pa-options .pa-page{flex:1 1 95px;padding:.55em .32em}
+.pa .pa-options .pa-btn[aria-pressed=true]:before{content:"✓ ";}
+.pa .pa-tools .pa-btn,.pa .pa-print-btn{
+  flex:1 1 192px;color:#fff3d3;background:#193e49;border:1px solid #cfb174;
+}
+.pa .pa-print-btn{margin-top:12px;width:100%}
+.pa .pa-tools .pa-btn:hover,.pa .pa-print-btn:hover{background:#28515b}
+.pa .pa-tools .pa-btn.pa-main{
+  color:#16333c;background:#f8dfad;border:1px solid #ffeecc
+}
+.pa .pa-tools .pa-btn.pa-main:hover{background:#ffeccb}
+.pa .pa-art{overflow:hidden}
+.pa .pa-art svg{display:block;width:100%;height:auto}
+.pa .pa-paper>.pa-art{
+  width:min(100%,436px);margin:13px auto;box-shadow:0 3px 7px #283d371f;
+  border:4px solid #fffaf1;
+}
+.pa .pa-slip{display:flex;align-items:stretch;min-width:0;border:1px solid #65807b;background:#fffaeb;margin-bottom:10px}
+.pa .pa-info{flex:1 1 69%;min-width:0;padding:.63em;text-align:center}
+.pa .pa-info .pa-caption{font-size:.72em}
+.pa .pa-info svg{margin:.25em auto 0}
+.pa .pa-liner{display:block;font:italic 1.45em Georgia,serif;margin:.12em auto}
+.pa .pa-stub{
+  display:flex;flex:1 0 30%;flex-direction:column;align-items:center;
+  justify-content:center;border-left:2px dashed #7f8174;padding:6px;
+  text-align:center;font-size:.93em;
+}
+.pa .pa-stub strong{display:block;font:400 1.75em Georgia,serif;color:var(--pa-red)}
+.pa .pa-stamp{
+  position:absolute;bottom:8%;left:10%;color:#932817;border:4px double currentColor;
+  background:#f9ead1e0;letter-spacing:.08em;font:700 .96em/1.2 Georgia,serif;padding:.1em .3em;
+  transform:rotate(-11deg);animation:pa-ink .33s ease-out both;
+}
+.pa .pa-food,.pa .pa-photos{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:12px;
+}
+.pa .pa-btn.pa-order,.pa .pa-btn.pa-photo,.pa .pa-course{
+  padding:0;overflow:hidden;text-align:center;min-width:0;
+  align-self:stretch;display:flex;flex-direction:column;align-items:stretch;
+}
+.pa .pa-btn.pa-order>span:last-child,.pa .pa-btn.pa-photo>span:last-child,.pa .pa-course>span:last-child{
+  display:grid;place-items:center;flex:1;padding:.5em .35em;
+}
+.pa .pa-dish,.pa .pa-print{
+  display:block;width:100%;aspect-ratio:3/2;flex:none;
+  background-size:201% auto;background-repeat:no-repeat;background-color:#d9bd91;
+  background-image:url('./assets/capri.webp');
+}
+.pa .pa-dish-0{background-position:left top}
+.pa .pa-dish-1{background-position:right top}
+.pa .pa-dish-2{background-position:left bottom}
+.pa .pa-dish-3{background-position:right bottom}
+.pa .pa-served{
+  max-width:390px;margin:0 auto;animation:pa-serve .5s ease-out both;
+  border:5px solid #fffdf3;box-shadow:0 2px 8px #283d372c;
+}
+.pa .pa-print{
+  position:relative;overflow:hidden;aspect-ratio:2.43;
+  background-image:url('./assets/passage.webp');background-size:100% auto;
+}
+.pa .pa-picture-0{background-position:center top}
+.pa .pa-picture-1{background-position:center center}
+.pa .pa-picture-2{background-position:center bottom}
+.pa .pa-news{border-block:3px double #526759;padding:8px 1px;text-align:left}
+.pa .pa-newsline{padding-bottom:7px;border-bottom:1px solid var(--pa-hair);margin-bottom:8px}
+.pa .pa-news strong{font:600 1.25em/1.15 Georgia,serif}
+.pa .pa-news p{font:400 1.12em/1.44 Georgia,serif;color:var(--pa-ink);margin:.35em 0}
+.pa .pa-writing{display:block}
+.pa .pa-writing textarea{
+  resize:vertical;display:block;color:var(--pa-ink);background:#fffdf3;
+  border:1px solid #457476;border-radius:3px;padding:.55em .65em;width:100%;
+  font:400 1.1em/1.45 Georgia,serif;margin-top:9px;
+}
+.pa .pa-letter,.pa .pa-sign{font:italic 1.16em/1.4 Georgia,serif;white-space:pre-wrap}
+.pa .pa-sign{color:var(--pa-red);margin-top:9px;text-align:right}
+.pa .pa-log{
+  margin:14px 0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+}
+.pa .pa-log>*{padding:.45em .2em;margin:0;border-bottom:1px solid var(--pa-hair)}
+.pa .pa-log dt{color:#58432a}
+.pa .pa-log dd{text-align:right}
+.pa .pa-bonvoyage{
+  color:var(--pa-ink);font:italic 1.32em/1.3 Georgia,serif;
+  margin:1em auto 0;padding-top:.7em;border-top:3px double var(--pa-hair);
+  text-align:center;
+}
+.pa .pa-translation{margin-top:.5em;text-align:center}
+.pa .pa-towel{
+  position:absolute;bottom:4%;height:13%;width:13%;
+  box-shadow:0 3px 2px #361f1961;border-radius:4px;
+  transform:skewX(38deg) rotate(12deg);
+  background:repeating-linear-gradient(90deg,#f7e5c7 0 10%,#b93927 10% 16%,#f7e5c7 16% 23%);
+}
+.pa .pa-port{left:38%}
+.pa .pa-starboard{left:72%;bottom:9%}
+.pa .pa-unfolded{height:35%;width:16%;transform-origin:bottom;animation:pa-unfold .65s both ease-out}
+.pa .pa-unfolded.pa-port{bottom:-6%;left:39%}
+.pa .pa-unfolded.pa-starboard{bottom:-3%;left:69%}
+.pa .pa-pour{transform-origin:center 137px;animation:pa-fill .8s ease-out both}
+.pa .pa-sparkle{animation:pa-rise 1s ease-in 2}
+.pa .pa-steam{animation:pa-rise 2.2s ease-in-out 2 alternate}
+.pa .pa-needle{transform:rotate(var(--pa-angle));animation:pa-turn .65s ease-in-out}
+.pa .pa-plot{animation:pa-appear .45s ease-out}
+@keyframes pa-ink{from{opacity:0;transform:rotate(-11deg) scale(1.6)}to{opacity:1;transform:rotate(-11deg) scale(1)}}
+@keyframes pa-serve{from{opacity:0;transform:translateY(12px)}}
+@keyframes pa-fill{from{transform:scaleY(.08)}}
+@keyframes pa-rise{to{opacity:.1;transform:translateY(-15px)}}
+@keyframes pa-turn{from{transform:rotate(-77deg)}}
+@keyframes pa-appear{from{opacity:0}}
+@keyframes pa-unfold{from{transform:skewX(38deg) rotate(12deg) scaleY(.35)}}
+@media(prefers-reduced-motion:reduce){
+  .pa *{animation:none!important}
+}
+@media(max-width:520px){
+  .pa .pa-title{font-size:1.33em}
+  .pa .pa-info{padding:.36em}
+  .pa .pa-liner{font-size:1.18em}
+  .pa .pa-stub{font-size:.88em}
+  .pa .pa-stub strong{font-size:1.6em}
+  .pa .pa-stamp{font-size:.8em;left:7%}
+  .pa .pa-food,.pa .pa-photos{grid-template-columns:1fr;gap:9px}
+  .pa .pa-btn.pa-order,.pa .pa-btn.pa-photo,.pa .pa-course{flex-direction:row;align-items:center}
+  .pa .pa-food .pa-dish,.pa .pa-photos .pa-print{width:37%}
+  .pa .pa-food .pa-dish-name,.pa .pa-photos .pa-btn{font-size:1em}
+  .pa .pa-log{grid-template-columns:minmax(0,1fr)}
+  .pa .pa-log dt{border-bottom:none;padding-bottom:0}
+  .pa .pa-log dd{text-align:left;padding-top:.1em}
+  .pa .pa-tools .pa-main{order:-1}
+}
+@media(max-height:500px) and (orientation:landscape){
+  .pa .pa-paper>.pa-art,.pa .pa-served{width:min(44%,275px)}
+  .pa .pa-food .pa-dish{aspect-ratio:3/1.35}
+  .pa .pa-print{max-width:400px;margin-inline:auto}
+}
+@media print{
+  html:has(.pa-book),body:has(.pa-book),
+  body:has(.pa-book) :is(#overlay,#panel,#journeyPanel,#journeyContent,.pa-book){
+    height:auto!important;max-height:none!important;overflow:visible!important;
+    display:block!important;position:static!important;background:none!important;
+    width:100%!important;margin:0!important;padding:0!important;border:none!important;
+    color:#193b40!important;box-shadow:none!important;transform:none!important;
+    backdrop-filter:none!important;
+  }
+  body:has(.pa-book)>:not(#overlay),
+  #panel:has(.pa-book)>:not(#journeyPanel),
+  #journeyPanel:has(.pa-book)>:not(#journeyContent),
+  #journeyContent:has(.pa-book)>:not(.pa-book),
+  .pa-book .pa-print-btn{display:none!important}
+  .pa.pa-book{font-size:10pt!important;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .pa-book .pa-paper{padding:16px;box-shadow:none}
+  .pa-book .pa-slip{max-width:270px;margin-inline:auto}
+  .pa-book .pa-food{display:flex;justify-content:center}
+  .pa-book .pa-course{width:175px}
+  .pa-book .pa-print{max-width:370px;margin-inline:auto}
+  .pa-book .pa-card,.pa-book .pa-log,.pa-book .pa-slip,.pa-book .pa-course{break-inside:avoid}
+  .pa-book .pa-log{grid-template-columns:1fr 1fr}
+}

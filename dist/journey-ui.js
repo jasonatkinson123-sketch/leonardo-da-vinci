@@ -1,3 +1,5 @@
+import { createActivities } from './activities.js';
+import { italian } from './locale.js';
 import { JourneyEngine } from './journey-engine.js';
 import { JOURNEY_STOPS } from './journey-data.js';
 import { FACT_SOURCES } from './facts-data.js';
@@ -16,9 +18,10 @@ const icons={
 };
 function keepsake(stop,large=false){const e=element('div','keepsake-icon'+(large?' large':''));e.setAttribute('aria-hidden','true');e.innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(icons[stop.artifactType]||icons.postcard)+'</svg>';return e;}
 
-export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateChange,watchSunset,onSpeechChange=()=>{}}){
+export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateChange,watchSunset,play,look,compose,onSpeechChange=()=>{}}){
   const engine=new JourneyEngine();let state=engine.getState(),near=false,view='visit',lastHud='',visible=false,speaking=false,larger=false,focusKey='',resetPending=false,speechToken=0;
   try{larger=localStorage.getItem('leonardo-large-reading')==='true';}catch{}
+  const activities=createActivities({italian,play,look,onChange:stopSpeech});
   const content=$('journeyContent'),feedback=$('journeyFeedback');
   const button=(text,action,primary=false)=>{const b=element('button',primary?'primary journey-primary':'journey-secondary',text);b.addEventListener('click',action);return b;};
   const text=p=>content.append(element('p','journey-copy',p));
@@ -29,9 +32,9 @@ export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateCh
   function speak(){
     if(speaking){stopSpeech();return;}
     if(!('speechSynthesis'in window)||!('SpeechSynthesisUtterance'in window))return;
-    const spoken=[...content.querySelectorAll('h3,.journey-copy,.journey-question,.quiz-choice,.answer-title,.answer-explanation')].filter(e=>!e.closest('details:not([open])')).map(e=>e.textContent).concat(feedback.textContent?[feedback.textContent]:[]).join('. ');
+    const spoken=[...content.querySelectorAll('h3,.pa-say,.journey-copy,.journey-question,.quiz-choice,.answer-title,.answer-explanation')].filter(e=>!e.closest('details:not([open])')).map(e=>e.textContent).concat(feedback.textContent?[feedback.textContent]:[]).join('. ');
     if(!spoken)return;
-    const token=++speechToken;const utterance=new SpeechSynthesisUtterance(spoken);utterance.lang='en-US';utterance.rate=.9;utterance.volume=1;
+    const token=++speechToken;const utterance=new SpeechSynthesisUtterance(spoken);utterance.lang=italian?'it-IT':'en-US';utterance.rate=.9;utterance.volume=1;
     const done=()=>{if(token!==speechToken)return;speaking=false;$('journeyReadAloud').textContent='Read to me';onSpeechChange(false);};
     utterance.onend=done;utterance.onerror=()=>{if(token!==speechToken)return;done();feedback.textContent='Reading aloud is unavailable here. You can read everything on this card.';};
     speaking=true;onSpeechChange(true);$('journeyReadAloud').textContent='Stop reading';window.speechSynthesis.cancel();window.speechSynthesis.speak(utterance);
@@ -42,9 +45,11 @@ export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateCh
   function renderAlbum(){
     title(state.completed?'Your voyage album is complete':'Your keepsake album');
     text(state.completed?'Eight places, eight keepsakes, and a little more of the ship’s story. Stay beside the ocean for as long as you like.':`${state.collectedIds.length} of ${JOURNEY_STOPS.length} keepsakes collected. Each one remembers a place aboard the ship.`);
+    if(state.completed)content.append(button(italian?'Il tramonto a poppa':'Watch the sunset from the stern',()=>{closePanel();watchSunset();},true));
+    activities.album(content,state.completed);
     const grid=element('div','keepsake-grid');for(const s of JOURNEY_STOPS){const found=state.collectedIds.includes(s.id),card=element('div','keepsake-card'+(found?' collected':''));card.append(keepsake(s),element('strong',null,s.souvenir.name),element('span',null,found?'Collected':'To discover'));grid.append(card);}content.append(grid);
-    if(state.completed){content.append(button('Enjoy the sunset',()=>{closePanel();watchSunset();},true),button('Stay by the sea',closePanel));
-      if(resetPending){text('Begin a fresh voyage? Your walking and sound preferences will stay as they are.');content.append(button('Yes, begin a new voyage',()=>{engine.reset();engine.start();view='visit';resetPending=false;render(true);},true),button('Keep my album',()=>{resetPending=false;render();}));}
+    if(state.completed){content.append(button('Stay by the sea',closePanel));
+      if(resetPending){text('Begin a fresh voyage? Your walking and sound preferences will stay as they are.');content.append(button('Yes, begin a new voyage',()=>{activities.reset();engine.reset();engine.start();view='visit';resetPending=false;render(true);},true),button('Keep my album',()=>{resetPending=false;render(true);}));}
       else content.append(button('Begin a new voyage',()=>{resetPending=true;render();}));
     }else content.append(button('Back to my visit',()=>{view='visit';render(true);},true));
   }
@@ -61,6 +66,11 @@ export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateCh
     document.body.classList.toggle('large-reading',larger);$('journeyLargeText').setAttribute('aria-pressed',String(larger));$('journeyLargeText').textContent=larger?'Standard text':'Larger text';
     $('journeyPause').hidden=!state.active;$('journeyPause').parentElement.hidden=state.completed;
     const s=stop();const badge=element('p','journey-step',state.completed?'A memory of the Atlantic':`Place ${state.stopIndex+1} of ${JOURNEY_STOPS.length} · ${state.collectedIds.length} ${state.collectedIds.length===1?'keepsake':'keepsakes'} collected`);content.append(badge);
+    const inActivity=state.active && view==='visit' && state.stage==='read'&&!activities.hasDone(state.stopIndex);
+    const reading=state.active&&view==='visit'&&['read','question','answer','stopComplete'].includes(state.stage);
+    $('overlay').classList.toggle('with-scene',reading);
+    $('panel').classList.toggle('passenger',inActivity||view==='album'||state.completed);
+    compose(reading?state.stopIndex:null);
     if(view==='album'||state.completed)renderAlbum();
     else if(!state.active)renderIntro();
     else if(state.stage==='visit'||state.stage==='collect'){
@@ -68,11 +78,17 @@ export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateCh
       if(state.stopIndex===0&&state.stage==='visit')text('At each place, collect a keepsake and enjoy two short questions. Everything waits for you.');
       if(state.stage==='collect'&&near){text('Your keepsake is close by. Use the button below to add it to your album.');content.append(button('Collect '+s.souvenir.name.replace(/^A[n]? /i,'').replace(/^An /i,''),collect,true));}
       else{content.append(button('Take me there',travel,true));text('Or close this card and explore your way there. The signs and deck guide can help.');}
+    }else if(inActivity){
+      const page=element('div','activity-page');page.dataset.noTranslate='';
+      content.append(page);
+      activities.mount(page,state.stopIndex,()=>{render(true);});
     }else if(state.stage==='read'){
       content.append(keepsake(s,true));title(s.reading?.title||s.title);
       const paragraphs=s.reading?.paragraphs?.length?s.reading.paragraphs:[s.reading?.body||s.intro];for(const p of paragraphs)text(p);
       if(s.reading?.context)content.append(element('p','journey-context',s.reading.context));
-      content.append(button('Try the two questions',()=>engine.beginQuestions(s.id),true));sources(s.sourceIds);
+      content.append(button('Try the two questions',()=>engine.beginQuestions(s.id),true));
+      content.append(button(italian?'Ripeti l’attività':'Play the activity again',()=>{activities.replay(state.stopIndex);render(true);}));
+      sources(s.sourceIds);
     }else if(state.stage==='question'){
       const q=engine.getCurrentQuestion();title(s.title);content.append(element('p','question-count',`Question ${state.questionIndex+1} of ${s.questions.length}`));const prompt=element('p','journey-question',q.prompt);prompt.id='journeyQuestion';content.append(prompt,feedback);
       const choices=element('div','quiz-choices');choices.setAttribute('role','group');choices.setAttribute('aria-labelledby','journeyQuestion');
@@ -88,9 +104,13 @@ export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateCh
       content.append(keepsake(s,true));title('A memory for your album');text(`${s.souvenir.name} is yours to keep. You have visited ${state.stopIndex+1} of ${JOURNEY_STOPS.length} places.`);
       content.append(button(state.stopIndex===JOURNEY_STOPS.length-1?'Open my completed album':'Next place',()=>engine.nextStop(s.id),true),button('Look around a little longer',closePanel));
     }
+    if(reading&&!inActivity&&[0,1,7].includes(state.stopIndex)&&['read','question'].includes(state.stage)){
+      const scene=element('div','paper-scene');scene.dataset.pic=String(state.stopIndex);scene.setAttribute('aria-hidden','true');
+      badge.after(scene);
+    }
     if(feedback.parentElement!==content)content.append(feedback);
     const key=[view,state.active,state.stage,state.stopIndex,state.questionIndex,resetPending].join(':');
-    if(forceFocus||key!==focusKey){focusKey=key;$('panel').scrollTop=0;requestAnimationFrame(()=>{if(!visible)return;content.querySelector('h3')?.focus({preventScroll:true});if(state.stage==='question'&&matchMedia('(max-height:600px) and (orientation:landscape)').matches)content.querySelector('.question-count')?.scrollIntoView({block:'start'});});}
+    if(forceFocus||key!==focusKey){focusKey=key;$('panel').scrollTop=0;requestAnimationFrame(()=>{if(!visible)return;if(resetPending){content.querySelectorAll('button')[content.querySelectorAll('button').length-1]?.focus();$('panel').scrollTop=$('panel').scrollHeight;return}content.querySelector('h3')?.focus({preventScroll:true});if(state.stage==='question'&&matchMedia('(max-height:600px) and (orientation:landscape)').matches)content.querySelector('.question-count')?.scrollIntoView({block:'start'});});}
   }
   function updateWelcome(){
     const saved=engine.storageStatus==='ready';
@@ -111,7 +131,7 @@ export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateCh
     $('journeyHudCopy').textContent=collecting?s.souvenir.name+' is nearby.':travelling?s.lookFor:'Your story and questions are ready. Take your time.';
     $('journeyHudAction').textContent=collecting?'Collect my keepsake':travelling?'Take me there':'Continue this visit';
   }
-  engine.subscribe((snapshot,event)=>{state=snapshot;onStateChange?.(snapshot);updateWelcome();hud();if(event?.type==='hint')return;if(event?.type==='answer-retry'&&visible&&view==='visit'){
+  engine.subscribe((snapshot,event)=>{state=snapshot;onStateChange?.(snapshot,event);updateWelcome();hud();if(event?.type==='hint')return;if(event?.type==='answer-retry'&&visible&&view==='visit'){
     const q=engine.getCurrentQuestion(),chosen=[...content.querySelectorAll('.quiz-choice')].find(b=>b.dataset.choiceId===state.lastAnswer?.choiceId);if(chosen){chosen.classList.add('considered');if(!chosen.querySelector('.choice-note'))chosen.append(element('span','choice-note','Try another choice'));}feedback.textContent='Have another look. '+q.hint;feedback.scrollIntoView({block:'nearest'});return;
   }render();});
   $('journeyHudAction').addEventListener('click',()=>{if(state.stage==='collect'&&near)collect();else if(state.stage==='visit'||state.stage==='collect')travel();else open();});
@@ -121,10 +141,10 @@ export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateCh
   $('journeyLargeText').addEventListener('click',()=>{larger=!larger;try{localStorage.setItem('leonardo-large-reading',String(larger));}catch{}render();});
   $('startJourney').addEventListener('click',()=>{beginWalk(state.started);if(!state.completed)state.started?engine.resume():engine.start();open();});
   $('journeyButton').addEventListener('click',()=>open());
-  return {engine,open,update(dt,{zone,player,running,paused=false,hidden=false}){
+  return {engine,open,collectIfNear(){if(state.active&&near&&state.stage==='collect'){collect();return true}return false},update(dt,{zone,player,running,paused=false,hidden=false}){
     const wasNear=near;if(running&&state.active){engine.tick(dt);const s=stop();near=!!player&&Math.abs(player.y-s.anchor.y)<1.2&&Math.hypot(player.x-s.anchor.x,player.z-s.anchor.z)<=4.5;if(state.stage==='visit'&&s.zoneIds.includes(zone?.id))engine.visit(zone.id);}else near=false;
     if(wasNear!==near&&visible&&view==='visit'&&state.stage==='collect')render(true);hud();$('journeyHud').classList.toggle('suspended',paused||hidden);
-  },setVisible(value){visible=value;if(value){render(true);}else{stopSpeech();focusKey='';}},pause(){engine.pause();},getState:()=>state,stopSpeech,flush(){engine.flush?.();},ready(){updateWelcome();$('startJourney').disabled=false;}};
+  },setVisible(value){visible=value;if(value){render(true);}else{stopSpeech();compose(null);$('overlay').classList.remove('with-scene');focusKey='';}},pause(){engine.pause();},getState:()=>state,stopSpeech,flush(){engine.flush?.();},ready(){updateWelcome();$('startJourney').disabled=false;}};
 }
 
 export {JOURNEY_STOPS};

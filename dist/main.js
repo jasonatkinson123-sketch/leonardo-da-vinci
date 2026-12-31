@@ -1,3 +1,6 @@
+import {italian,t,switchLanguage,initLocale,localizedShip} from './locale.js';
+import {createViews} from './views.js';
+import {onboardAudio} from './onboard-audio.js';
 import * as THREE from './vendor/three.module.js';
 import { buildShip } from './ship.js';
 import { createEnvironment } from './environment.js';
@@ -6,10 +9,13 @@ import { createStories, MENUS } from './stories.js';
 import { createJourney, JOURNEY_STOPS } from './journey-ui.js';
 import { normalizeWalkSave } from './settings.js';
 
+initLocale();
+const L=(en,it)=>italian?it:en;
 const $ = id => document.getElementById(id);
 const clamp = THREE.MathUtils.clamp;
 const STORAGE = 'leonardo-voyage-v1';
 const coarse = matchMedia('(pointer:coarse)').matches;
+let views,foley,software=false,followSun=true;
 let renderer, scene, camera, ship, sea, audio, stories, journey;
 let started = false, overlayOpen = false, ready = false, elapsed = 0, last = performance.now();
 let saveTimer = 0, toastTimer = 0, hudTimer = 0, frameCounter = 0;
@@ -107,7 +113,8 @@ function refreshLocation() {
 
 function updateAudio(dt) {
   if(!audio||!started)return;
-  const zone=findZone();
+  const zone=(views?.zone&&ship.zones.find(z=>z.id===views.zone))||findZone();
+  foley?.update(dt,zone,phase,overlayOpen||speaking);
   const sound=zone?.sound||lastSound;
   lastSound=sound;
   audio.update(dt,{sound,outside:sound==='deck'?1:sound==='pool'?.92:sound==='lounge'?.13:sound==='cabin'?.07:0});
@@ -119,7 +126,7 @@ function audioStatus(){
 
 function choosePixelRatio() {
   const dpr=window.devicePixelRatio||1;
-  renderer.setPixelRatio(quality==='low'?Math.min(dpr,.8):quality==='high'?Math.min(dpr,1.65):Math.min(dpr,1.15*autoScale));
+  renderer.setPixelRatio(software&&quality!=='high'?Math.min(.8,680/Math.max(1,innerWidth)):quality==='low'?Math.min(dpr,.8):quality==='high'?Math.min(dpr,1.65):Math.min(dpr,1.15*autoScale));
   renderer.setSize(innerWidth,innerHeight,false);
   titleNeedsRender=true;
 }
@@ -129,6 +136,8 @@ function resize(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHei
 function clearMovement(){keys.clear();stick.x=stick.y=0;velocity.set(0,0);look=null;activeStick=null;$('stick').style.transform='';}
 
 function closePanel(){
+  $('hud').inert=false;$('welcome').inert=false;$('world').inert=false;
+  titleNeedsRender=true;
   $('overlay').hidden=true;overlayOpen=false;clearMovement();
   journey?.setVisible(false);
   const returnTo=previousFocus?.isConnected&&previousFocus.offsetParent!==null&&!previousFocus.closest('.suspended')?previousFocus:$('world');
@@ -137,7 +146,9 @@ function closePanel(){
 }
 
 function openPanel(which='settings',factId=null){
-  previousFocus=document.activeElement;
+  views?.stop();foley?.cancel();
+  if(!overlayOpen)previousFocus=document.activeElement;
+  $('hud').inert=true;$('welcome').inert=true;$('world').inert=true;
   if(document.pointerLockElement)document.exitPointerLock();
   clearMovement();overlayOpen=true;$('overlay').hidden=false;
   for(const id of ['settings','guide','stories','journey','about'])$(id+'Panel').hidden=id!==which;
@@ -166,8 +177,9 @@ function updateLightLabel(){
   if(overlayOpen && !$('settingsPanel').hidden && document.activeElement!==$('timeSlider')){$('timeSlider').value=Math.round(phase*1000);$('timeOutput').textContent=lightName();}
 }
 
-function moveTo(destination,fade=true){
-  if(pendingTeleport)return;
+function moveTo(destination,fade=true,after=null){
+  if(pendingTeleport||!destination)return;
+  views?.stop();
   fade=fade&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   pendingTeleport=true;clearMovement();
   if(fade)$('fade').classList.add('on');
@@ -175,7 +187,7 @@ function moveTo(destination,fade=true){
     player.set(destination.x,destination.y,destination.z);yaw=destination.yaw??0;pitch=destination.pitch??0;
     camera.position.copy(player);camera.position.y+=1.68;camera.rotation.set(pitch,yaw,0,'YXZ');
     refreshLocation();closePanel();
-    setTimeout(()=>{$('fade').classList.remove('on');pendingTeleport=false;save();},fade?100:0);
+    setTimeout(()=>{$('fade').classList.remove('on');pendingTeleport=false;save();after?.();},fade?100:0);
   },fade?270:0);
 }
 
@@ -183,6 +195,7 @@ function defaultDestination(){return (typeof ship.defaultStart==='object'?ship.d
 
 function begin(restore=false,quietIntro=false){
   if(!ready)return;
+  $('hud').inert=false;
   const destination=defaultDestination();
   const revisedLayout=restore&&saved&&(saved.layoutVersion??1)!==(ship.layoutVersion??1);
   player.set(destination.x,destination.y,destination.z);yaw=destination.yaw??-.65;pitch=destination.pitch??-.02;
@@ -202,7 +215,7 @@ function begin(restore=false,quietIntro=false){
   if(quietIntro){$('toast').classList.remove('visible');$('orientationHint').hidden=true;}
   else if(coarse){announce(revisedLayout?'Welcome back to the revised ship. Your time and sound preferences are kept.':'Left thumb to walk. Drag the view to look around.');$('orientationHint').hidden=innerHeight<innerWidth||orientationDismissed;}
   else announce(revisedLayout?'Welcome back to the revised ship. Your time and sound preferences are kept.':'W A S D to walk. Drag to look around. M opens the deck guide.');
-  save();
+  titleNeedsRender=true;save();
 }
 
 function setControlVisibility(hidden){hiddenControls=hidden;document.body.classList.toggle('clean',hidden);$('showControls').hidden=!hidden;$('hideControlsButton').textContent=hidden?'Show controls':'Hide controls';}
@@ -220,6 +233,23 @@ function makeGuide(){
 }
 
 function wireControls(){
+  for(const b of document.querySelectorAll('.language')){
+    b.textContent=italian?'English':'Italiano';b.lang=italian?'en':'it';
+    b.onclick=()=>{save();journey.flush();journey.stopSpeech();foley.cancel();switchLanguage()};
+  }
+  $('fxText').textContent=L('Wind, bells & footsteps','Vento, campane e passi');
+  $('paText').textContent=L('Ship announcements in Italian','Annunci di bordo in italiano');
+  $('danceText').textContent=L('Music in the bars & ballrooms','Musica nei bar e nei saloni');
+  $('danceNote').textContent=L('An original instrumental for the voyage. Announcements use an Italian voice if your device has one.','Un brano strumentale originale. Gli annunci usano la voce italiana, se disponibile sul dispositivo.');
+  $('takeMeDancing').textContent=L('Visit the ballroom','Visita il salone delle feste');
+  $('takeMeDancing').onclick=()=>moveTo(ship.destinations.find(d=>d.id==='ballroom'));
+  $('heritageTab').textContent=L('Then & now','Ieri e oggi');
+  document.addEventListener('keydown',e=>{
+    if(!views.active)return;
+    if(['Escape','KeyJ','KeyM','KeyN','KeyP'].includes(e.code)){
+      const esc=e.code==='Escape';views.stop(esc);if(esc){e.preventDefault();e.stopImmediatePropagation()}
+    }
+  },true);
   $('begin').addEventListener('click',()=>{journey.pause();begin(false);});$('continue').addEventListener('click',()=>{journey.pause();begin(true);});
   $('aboutWelcome').addEventListener('click',()=>openPanel('about'));
   $('guideButton').addEventListener('click',()=>openPanel('guide'));
@@ -227,10 +257,10 @@ function wireControls(){
   $('settingsButton').addEventListener('click',()=>openPanel('settings'));
   $('closePanel').addEventListener('click',closePanel);$('resume').addEventListener('click',closePanel);
   $('overlay').addEventListener('click',e=>{if(e.target===$('overlay'))closePanel();});
-  $('timeSlider').addEventListener('input',e=>{phase=Number(e.target.value)/1000;titleNeedsRender=true;syncSettings();updateLightLabel();});
-  for(const b of document.querySelectorAll('[data-phase]'))b.addEventListener('click',()=>{phase=Number(b.dataset.phase);titleNeedsRender=true;syncSettings();updateLightLabel();save();});
-  $('timeRunning').addEventListener('change',e=>{timeRunning=e.target.checked;updateLightLabel();save();});
-  $('journeyLength').addEventListener('change',e=>{minutes=Number(e.target.value);save();});
+  $('timeSlider').addEventListener('input',e=>{followSun=false;phase=Number(e.target.value)/1000;titleNeedsRender=true;syncSettings();updateLightLabel();});
+  for(const b of document.querySelectorAll('[data-phase]'))b.addEventListener('click',()=>{followSun=false;phase=Number(b.dataset.phase);titleNeedsRender=true;syncSettings();updateLightLabel();save();});
+  $('timeRunning').addEventListener('change',e=>{followSun=false;timeRunning=e.target.checked;updateLightLabel();save();});
+  $('journeyLength').addEventListener('change',e=>{followSun=false;minutes=Number(e.target.value);save();});
   $('volume').addEventListener('input',e=>{volume=Number(e.target.value)/100;audio.setVolume(volume*(speaking ? .2 : 1));$('volumeOutput').textContent=Math.round(volume*100)+'%';if(started)audio.start().then(audioStatus).catch(audioStatus);});
   $('mute').addEventListener('change',e=>{muted=e.target.checked;audio.setMuted(muted);if(started&&!muted)audio.start().then(audioStatus).catch(audioStatus);save();});
   $('quality').addEventListener('change',e=>{quality=e.target.value;autoScale=1;renderSamples=0;renderAverage=0;choosePixelRatio();save();});
@@ -241,7 +271,7 @@ function wireControls(){
   $('returnWelcome').addEventListener('click',()=>{save();journey.flush();closePanel();started=false;titleNeedsRender=true;$('hud').hidden=true;$('welcome').hidden=false;audio.suspend?.();try{saved=normalizeWalkSave(JSON.parse(localStorage.getItem(STORAGE)));}catch{}$('continue').hidden=!saved;setControlVisibility(false);});
   $('dismissOrientation').addEventListener('click',()=>{$('orientationHint').hidden=true;try{sessionStorage.setItem('voyage-orientation','dismissed');}catch{}});
   document.addEventListener('keydown',e=>{
-    if(e.key==='Tab'&&overlayOpen){const focusable=[...$('panel').querySelectorAll('button,a,input,select')].filter(el=>el.offsetParent!==null);const first=focusable[0],lastItem=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();lastItem?.focus();}else if(!e.shiftKey&&document.activeElement===lastItem){e.preventDefault();first?.focus();}return;}
+    if(e.key==='Tab'&&overlayOpen){const focusable=[...$('panel').querySelectorAll('button,a,input,select,textarea,summary')].filter(el=>el.offsetParent!==null);const first=focusable[0],lastItem=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();lastItem?.focus();}else if(!e.shiftKey&&document.activeElement===lastItem){e.preventDefault();first?.focus();}return;}
     if(e.code==='Escape'){if(overlayOpen)closePanel();else if(started&&!document.pointerLockElement)openPanel();return;}
     if(!started||overlayOpen||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
     if(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','ShiftLeft','ShiftRight'].includes(e.code)&&!e.target.closest('button,a,summary,[role="button"]')){e.preventDefault();keys.add(e.code);}
@@ -262,7 +292,7 @@ function wireControls(){
   document.addEventListener('pointerlockchange',()=>{look=null;keys.clear();});
   document.addEventListener('pointerlockerror',()=>announce('Drag the scene to look around.'));
   const canvas=$('world');
-  canvas.addEventListener('pointerdown',e=>{if(!started||overlayOpen||(e.pointerType!=='touch'&&e.button!==0)||(look&&look.id!==e.pointerId))return;canvas.focus({preventScroll:true});if(!document.pointerLockElement){look={id:e.pointerId,x:e.clientX,y:e.clientY};try{canvas.setPointerCapture(e.pointerId);}catch{}}if(audio)audio.resume?.();});
+  canvas.addEventListener('pointerdown',e=>{if(!started||overlayOpen||(e.pointerType!=='touch'&&e.button!==0)||(look&&look.id!==e.pointerId))return;canvas.focus({preventScroll:true});if(!document.pointerLockElement){look={id:e.pointerId,x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY};try{canvas.setPointerCapture(e.pointerId);}catch{}}if(audio)audio.resume?.();});
   canvas.addEventListener('pointermove',e=>{
     if(!started||overlayOpen)return;
     let dx=0,dy=0;
@@ -270,9 +300,18 @@ function wireControls(){
     else if(look&&e.pointerId===look.id){dx=e.clientX-look.x;dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;}
     else return;
     const sensitivity=e.pointerType==='touch'?.0040:.0027;
+    if(views.active){views.drag(dx*sensitivity,dy*sensitivity);return}
     yaw-=dx*sensitivity;pitch=clamp(pitch-dy*sensitivity,-1.25,1.25);
   });
-  const releaseLook=e=>{if(look?.id===e.pointerId)look=null;};
+  const releaseLook=e=>{
+    if(look?.id!==e.pointerId)return;
+    const tap=e.type==='pointerup'&&Math.hypot(look.x0-e.clientX,look.y0-e.clientY)<12;
+    look=null;
+    if(!tap||views.active||overlayOpen||hiddenControls||pendingTeleport||!journey.getState().active)return;
+    const target=JOURNEY_STOPS[journey.getState().stopIndex].anchor;
+    const p=new THREE.Vector3(target.x,target.y+1.1,target.z).project(camera);
+    if(p.z<1&&p.z>-1&&Math.abs((p.x+1)*innerWidth/2-e.clientX)<Math.max(48,innerHeight*.14)&&Math.abs((1-p.y)*innerHeight/2-e.clientY)<innerHeight*.27)journey.collectIfNear();
+  };
   canvas.addEventListener('pointerup',releaseLook);canvas.addEventListener('pointercancel',releaseLook);canvas.addEventListener('lostpointercapture',releaseLook);canvas.addEventListener('contextmenu',e=>e.preventDefault());
   const joystick=$('joystick');
   const updateStick=e=>{const r=joystick.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/(r.width*.36),y=(e.clientY-r.top-r.height/2)/(r.height*.36);const length=Math.hypot(x,y);if(length>1){x/=length;y/=length;}stick.x=x;stick.y=y;$('stick').style.transform=`translate(${x*31}px,${y*31}px)`;};
@@ -280,23 +319,25 @@ function wireControls(){
   joystick.addEventListener('pointermove',e=>{if(e.pointerId===activeStick){e.preventDefault();updateStick(e);}});
   const releaseStick=e=>{if(e.pointerId===activeStick){activeStick=null;stick.x=stick.y=0;$('stick').style.transform='';}};
   joystick.addEventListener('pointerup',releaseStick);joystick.addEventListener('pointercancel',releaseStick);joystick.addEventListener('lostpointercapture',releaseStick);
-  addEventListener('blur',()=>{clearMovement();save();journey.flush();journey.stopSpeech();audio?.suspend?.();});
+  addEventListener('blur',()=>{clearMovement();save();journey.flush();journey.stopSpeech();foley.cancel();audio?.suspend?.();});
   addEventListener('focus',()=>{last=performance.now();if(started)audio?.resume?.();});
   addEventListener('resize',resize);
   addEventListener('pagehide',()=>{save();journey.flush();journey.stopSpeech();});
-  document.addEventListener('visibilitychange',()=>{clearMovement();last=performance.now();if(document.hidden){save();journey.flush();journey.stopSpeech();audio?.suspend?.();}else if(started)audio?.resume?.();});
+  document.addEventListener('visibilitychange',()=>{clearMovement();last=performance.now();if(document.hidden){save();journey.flush();journey.stopSpeech();foley.cancel();audio?.suspend?.();}else if(started)audio?.resume?.();});
 }
 
 function frame(now){
   requestAnimationFrame(frame);
-  const wallDt=Math.min((now-last)/1000,1),dt=Math.min(wallDt,.10);last=now;
+  const wallDt=clamp((now-last)/1000,0,2),dt=Math.min(wallDt,.10);last=now;
   if(document.hidden)return;
+  if(!started)return;
   elapsed+=wallDt;
   const currentZone=findZone();
   journey?.update(wallDt,{zone:currentZone,player,running:started&&!pendingTeleport&&(!overlayOpen||!$('journeyPanel').hidden),paused:overlayOpen||pendingTeleport,hidden:hiddenControls});
-  stories?.update(wallDt,{zone:currentZone,player,running:started&&!overlayOpen&&!pendingTeleport&&!hiddenControls&&!journey?.getState().active});
-  if(started && timeRunning && !pendingTeleport&&!overlayOpen)phase=Math.min(1,phase+.91*wallDt/(minutes*60));
-  if(started && !overlayOpen && !pendingTeleport){
+  stories?.update(wallDt,{zone:currentZone,player,running:started&&!views.active&&!overlayOpen&&!pendingTeleport&&!hiddenControls&&!journey?.getState().active});
+  if(started && timeRunning && !pendingTeleport&&!overlayOpen)phase=Math.min(1,phase+(views.ending ? .45*wallDt/82 : .91*wallDt/(minutes*60)));
+  views.endCard(phase);
+  if(started && !views.active && !overlayOpen && !pendingTeleport){
     let strafe=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+stick.x;
     let forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-stick.y;
     const length=Math.hypot(strafe,forward);if(length>1){strafe/=length;forward/=length;}
@@ -305,30 +346,30 @@ function frame(now){
     const dx=(Math.cos(yaw)*velocity.x-Math.sin(yaw)*velocity.y)*dt;
     const dz=(-Math.sin(yaw)*velocity.x-Math.cos(yaw)*velocity.y)*dt;
     const steps=Math.max(1,Math.ceil(Math.hypot(dx,dz)/.12));
+    const oldX=player.x,oldZ=player.z;
     for(let i=0;i<steps;i++)attemptMove(dx/steps,dz/steps);
+    foley.step(Math.hypot(player.x-oldX,player.z-oldZ),currentZone);
     camera.position.copy(player);camera.position.y+=1.68;camera.rotation.set(pitch,yaw,0,'YXZ');
   }
-  if(!started){
-    // A live view of the ship, with no automatic camera drift.
-    camera.position.set(35,23,91);camera.lookAt(0,17,-28);
-  }
-  sea.update(elapsed,started?phase:.12,camera);
-  if(ship.update)ship.update(dt,elapsed,sea.night);
-  for(const entry of ship.update?[]:ship.lamps||[]){
-    if(entry.light){if(entry._base===undefined)entry._base=entry.light.intensity;entry.light.intensity=entry._base*(.66+.34*sea.night);}
-    if(entry.material&&'emissiveIntensity'in entry.material)entry.material.emissiveIntensity=.6+sea.night*.65;
-  }
-  // Still menu backgrounds keep controls responsive. Sky choices redraw immediately.
-  const renderInterval=1000/(quality==='high'?40:30);
-  if(started&&!overlayOpen?now-lastRender>=renderInterval:titleNeedsRender){
+  const low=quality==='low'||quality==='auto'&&(software||autoScale<.75);
+  // Keep headless and CPU-only graphics from queueing many expensive
+  // frames. Camera motion still requests the next available frame.
+  const cpuMotion=keys.size||look||stick.x||stick.y||velocity.lengthSq()>.001;
+  const renderInterval=1000/(quality==='high'?40:software?(cpuMotion?10:3):low?24:30);
+  if((!overlayOpen&&now-lastRender>=renderInterval)||titleNeedsRender){
+    if(!views.draw()){
+      camera.position.copy(player);camera.position.y+=1.68;camera.rotation.set(pitch,yaw,0,'YXZ');
+    }
+    sea.update(elapsed,phase,camera,low);
+    ship.update?.(dt,elapsed,sea.night,camera,low);
     const before=performance.now();renderer.render(scene,camera);lastRender=performance.now();titleNeedsRender=false;
-    if(started&&!overlayOpen&&quality==='auto'){
+    if(!overlayOpen&&quality==='auto'){
       const cost=Math.max(lastRender-before,wallDt*1000);renderAverage=renderSamples?renderAverage*.94+cost*.06:cost;renderSamples++;
-      if(renderSamples>30&&renderAverage>55&&now-lastQualityChange>12000&&autoScale>.55){autoScale=Math.max(.55,autoScale*.83);lastQualityChange=now;renderAverage=0;renderSamples=0;choosePixelRatio();}
+      if(renderSamples>18&&renderAverage>54&&now-lastQualityChange>3800&&autoScale>.55){autoScale=Math.max(.55,autoScale*.83);lastQualityChange=now;renderAverage=0;renderSamples=0;choosePixelRatio();}
     }
   }
   hudTimer+=dt;saveTimer+=dt;frameCounter++;
-  if(hudTimer>.2){refreshLocation();updateLightLabel();updateAudio(hudTimer);hudTimer=0;}
+  if(hudTimer>.2){views.nearby(currentZone,!journey.getState().active&&!hiddenControls&&!pendingTeleport);refreshLocation();updateLightLabel();updateAudio(hudTimer);hudTimer=0;}
   if(saveTimer>5){save();saveTimer=0;}
   // Passive diagnostics for checking the delivered scene; no test controls exposed.
   if(frameCounter%30===0)window.__voyage={ready,started,position:player.toArray(),yaw,pitch,phase,zone:findZone()?.id||null,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,collisionCount:ship.colliders.length,floorCount:ship.floors.length,destinations:ship.destinations.map(d=>({id:d.id,x:d.x,y:d.y,z:d.z})),audioStatus:audio.status,viewport:[innerWidth,innerHeight]};
@@ -336,6 +377,8 @@ function frame(now){
 
 async function init(){
   renderer=new THREE.WebGLRenderer({canvas:$('world'),antialias:!coarse&&saved?.quality!=='low',alpha:false,powerPreference:'high-performance'});
+  const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info');
+  software=!!(info&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)));
   renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.04;
   renderer.shadowMap.enabled=false;
   scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0xaec8cd,.00017);
@@ -344,10 +387,15 @@ async function init(){
   choosePixelRatio();
   const boardSelections={dining:'luncheon-1963-07-01',cabindining:'luncheon-1960-09-03',touristdining:'gala-1961-07-07'};
   const menuBoards={};
-  for(const [room,id]of Object.entries(boardSelections)){const m=MENUS.find(menu=>menu.id===id);if(m)menuBoards[room]={heading:'MENU D’ARCHIVIO',subheading:m.meal.toUpperCase(),lines:m.dishes.slice(0,4).map(d=>typeof d==='string'?d:d.name),footer:m.dateLabel+' · '+(m.passengerClass==='First class'?'FIRST CLASS':'CLASS UNCONFIRMED'),menuId:m.id};}
-  sea=createEnvironment(scene,renderer);ship=buildShip(scene,{menuBoards,journeyStops:JOURNEY_STOPS});audio=new ShipAudio();
-  stories=createStories({openNotebook:id=>openPanel('stories',id),focusWorld:()=>$('world').focus({preventScroll:true})});stories.setSignposts(ship.signposts);
-  journey=createJourney({openPanel,closePanel,beginWalk:restore=>begin(restore,true),goToStop:stop=>{const d=ship.destinations.find(d=>d.id===stop.destinationId);if(!d)return;setControlVisibility(false);const dx=stop.anchor.x-d.x,dz=stop.anchor.z-d.z;moveTo({...d,yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(stop.anchor.y+1.1-(d.y+1.68),Math.max(.5,Math.hypot(dx,dz)))});},onStateChange:state=>{for(const s of JOURNEY_STOPS)ship.updateArtifact?.(s.id,state.collectedIds.includes(s.id));ship.setJourneyActive?.(state.active,JOURNEY_STOPS[state.stopIndex]?.id);},watchSunset:()=>{phase=.55;timeRunning=true;titleNeedsRender=true;updateLightLabel();save();},onSpeechChange:active=>{speaking=active;audio.setVolume(volume*(active ? .2 : 1));}});
+  for(const [room,id]of Object.entries(boardSelections)){const m=MENUS.find(menu=>menu.id===id);if(m)menuBoards[room]={heading:'MENU D’ARCHIVIO',subheading:m.meal.toUpperCase(),lines:m.dishes.slice(0,4).map(d=>typeof d==='string'?d:d.name),footer:m.dateLabel+' · '+(m.passengerClass===t('First class')?L('FIRST CLASS','PRIMA CLASSE'):L('CLASS UNCONFIRMED','CLASSE NON ACCERTATA')),menuId:m.id};}
+  sea=createEnvironment(scene,renderer);ship=localizedShip(buildShip(scene,{menuBoards,journeyStops:JOURNEY_STOPS}));audio=new ShipAudio();
+  foley=onboardAudio(audio);
+  views=createViews({camera,clearMovement,closePanel,redraw:()=>{titleNeedsRender=true},
+    travel:(id,after)=>moveTo(ship.destinations.find(d=>d.id===id),true,after),
+    returnJourney:()=>journey.open(),resetLight:(run,restart=true)=>{if(run&&restart)phase=.55;timeRunning=run;titleNeedsRender=true;updateLightLabel();save()}});
+  const travelToRoom=id=>moveTo(ship.destinations.find(d=>d.id===id));
+  stories=createStories({travelToRoom,openNotebook:id=>openPanel('stories',id),focusWorld:()=>$('world').focus({preventScroll:true})});stories.setSignposts(ship.signposts);
+  journey=createJourney({play:foley.play,look:key=>views.enter(key,true),compose:views.compose,openPanel,closePanel,beginWalk:restore=>begin(restore,true),goToStop:stop=>{const d=ship.destinations.find(d=>d.id===stop.destinationId);if(!d)return;if(followSun&&timeRunning&&minutes===24)phase=Math.max(phase,[.09,.13,.18,.235,.30,.39,.46,.53][JOURNEY_STOPS.indexOf(stop)]);setControlVisibility(false);const dx=stop.anchor.x-d.x,dz=stop.anchor.z-d.z;moveTo({...d,yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(stop.anchor.y+1.1-(d.y+1.68),Math.max(.5,Math.hypot(dx,dz)))});},onStateChange:(state,event)=>{if(event?.type==='reset'&&followSun&&timeRunning){phase=.09;titleNeedsRender=true}for(const s of JOURNEY_STOPS)ship.updateArtifact?.(s.id,state.collectedIds.includes(s.id));ship.setJourneyActive?.(state.active,JOURNEY_STOPS[state.stopIndex]?.id);},watchSunset:()=>{views.enter('wake',false,true);foley.play('bell')},onSpeechChange:active=>{speaking=active;audio.setVolume(volume*(active ? .2 : 1));}});
   if(!ship.floors?.length || !ship.destinations?.length)throw new Error('The walkable deck could not be prepared.');
   const d=defaultDestination();player.set(d.x,d.y,d.z);yaw=d.yaw??0;
   makeGuide();wireControls();ready=true;

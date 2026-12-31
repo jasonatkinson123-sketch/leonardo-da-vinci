@@ -1,4 +1,7 @@
 import * as THREE from './vendor/three.module.js';
+import {cabinLight} from './ship-light.js';
+import {fitOut} from './ship-batches.js';
+import {shipDetails} from './ship-details.js';
 import {createShipMaterials,createDetailGeometries} from './materials.js';
 
 /* Passenger-deck arrangement revised from the October 1959 Italian Line brochure.
@@ -14,9 +17,11 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   function texture(w,h,draw,sx=1,sy=1){const c=document.createElement('canvas');c.width=w;c.height=h;const q=c.getContext('2d');draw(q,w,h);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(sx,sy);t.anisotropy=4;textures.push(t);return t;}
   let seed=9812;const rand=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
   const palette=createShipMaterials(),mats=palette.mats; textures.push(...palette.textures);
+  const light=cabinLight(mats,textures);
+  const details=shipDetails({m:mats,I:instance,box,cyl,rod,texture,root,light,vase,decks});
   function instance(kind,mat,x,y,z,sx,sy,sz,rx=0,ry=0,rz=0){const k=kind+':'+mat.uuid;let b=batches.get(k);if(!b){b={geo:geometries[kind],mat,matrices:[]};batches.set(k,b);}tmp.position.set(x,y,z);tmp.rotation.set(rx,ry,rz);tmp.scale.set(sx,sy,sz);tmp.updateMatrix();b.matrices.push(tmp.matrix.clone());}
   function box(mat,x,y,z,w,h,d,solid=false){instance('box',mat,x,y,z,w,h,d);if(solid)colliders.push({x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2,y1:y-h/2,y2:y+h/2});}
-  function cyl(mat,x,y,z,r,h,rx=0,ry=0,rz=0){const porcelain=mat===mats.white&&r>.15&&h<.04;instance(r>.58?'disc':r>.18?'mediumCylinder':'cylinder',porcelain?mats.porcelain:mat,x,y,z,r,h,r,rx,ry,rz);if(porcelain)instance('rim',mats.brass,x,y+h/2+.003,z,r*.95,r*.95,r*.95,-Math.PI/2);}
+  function cyl(mat,x,y,z,r,h,rx=0,ry=0,rz=0){const porcelain=mat===mats.white&&r>.15&&h<.04;instance(r>.58||porcelain?'disc':r>.18?'mediumCylinder':'cylinder',porcelain?mats.porcelain:mat,x,y,z,r,h,r,rx,ry,rz);if(porcelain)instance('linenRim',mats.aqua,x,y+h/2+.003,z,r*.95,r*.95,r*.95,-Math.PI/2);}
   function rod(mat,a,b,r=.025){const p=new THREE.Vector3(...a),q=new THREE.Vector3(...b),d=q.clone().sub(p);tmp.position.copy(p.add(q).multiplyScalar(.5));tmp.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize());tmp.scale.set(r,d.length(),r);tmp.updateMatrix();const kind=r<=.01?'twig':'cylinder',k=kind+':'+mat.uuid;let bt=batches.get(k);if(!bt){bt={geo:geometries[kind],mat,matrices:[]};batches.set(k,bt);}bt.matrices.push(tmp.matrix.clone());}
   function rectFloor(x1,x2,z1,z2,y){if(x2>x1&&z2>z1)floors.push({x1,x2,z1,z2,y});}
   function rectWithoutHoles(x1,x2,z1,z2,y,holes=[]){let rs=[{x1,x2,z1,z2}];for(const h of holes){const next=[];for(const r of rs){if(h.x2<=r.x1||h.x1>=r.x2||h.z2<=r.z1||h.z1>=r.z2){next.push(r);continue;}const a=Math.max(r.x1,h.x1),b=Math.min(r.x2,h.x2),c=Math.max(r.z1,h.z1),d=Math.min(r.z2,h.z2);next.push({x1:r.x1,x2:a,z1:r.z1,z2:r.z2},{x1:b,x2:r.x2,z1:r.z1,z2:r.z2},{x1:a,x2:b,z1:r.z1,z2:c},{x1:a,x2:b,z1:d,z2:r.z2});}rs=next;}for(const r of rs)rectFloor(r.x1,r.x2,r.z1,r.z2,y);}
@@ -27,10 +32,10 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
     for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];rod(mats.white,[a[0],y-.12,a[1]],[b[0],y-.12,b[1]],.16);}return m;
   }
   function outline(zs){return [...zs.map(([z,w])=>[w,z]),...zs.slice().reverse().map(([z,w])=>[-w,z])];}
-  function rail(y,points){for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(len/2.4);for(let j=0;j<=n;j++){const t=j/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;cyl(mats.white,x,y+.52,z,.035,1.04);}for(const yy of [.36,.72,1.04])rod(yy===1.04?mats.ash:mats.white,[a[0],y+yy,a[1]],[b[0],y+yy,b[1]],yy===1.04?.055:.022);for(let j=0;j<n;j++){const t=(j+.5)/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;colliders.push({x1:x-Math.abs(b[0]-a[0])/n/2-.1,x2:x+Math.abs(b[0]-a[0])/n/2+.1,z1:z-Math.abs(b[1]-a[1])/n/2-.1,z2:z+Math.abs(b[1]-a[1])/n/2+.1,y1:y,y2:y+1.1});}}}
-  function label(text,x,y,z,width=2.6,height=.42,rot=0,dark=false){const c=document.createElement('canvas');c.width=1024;c.height=192;const q=c.getContext('2d');q.fillStyle=dark?'#153438':'#e9dfc2';q.fillRect(0,0,1024,192);q.strokeStyle='#b39a63';q.lineWidth=6;q.strokeRect(12,12,1000,168);q.fillStyle=dark?'#e9d7a5':'#33423d';q.font='500 64px Georgia';q.textAlign='center';q.textBaseline='middle';q.fillText(text,512,100,960);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:t,side:THREE.FrontSide}));m.position.set(x,y,z);m.rotation.y=rot;root.add(m);return m;}
+  function rail(y,points){for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length],len=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.ceil(len/2.4);for(let j=0;j<=n;j++){const t=j/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;cyl(mats.white,x,y+.52,z,.035,1.04);if(y>=11.6&&(z>35||z< -67))details.railPost(x,y,z);}for(const yy of [.36,.72,1.04])rod(yy===1.04?mats.walnut:mats.white,[a[0],y+yy,a[1]],[b[0],y+yy,b[1]],yy===1.04?.055:.022);for(let j=0;j<n;j++){const t=(j+.5)/n,x=a[0]+(b[0]-a[0])*t,z=a[1]+(b[1]-a[1])*t;colliders.push({x1:x-Math.abs(b[0]-a[0])/n/2-.1,x2:x+Math.abs(b[0]-a[0])/n/2+.1,z1:z-Math.abs(b[1]-a[1])/n/2-.1,z2:z+Math.abs(b[1]-a[1])/n/2+.1,y1:y,y2:y+1.1});}}}
+  function label(text,x,y,z,width=2.6,height=.42,rot=0,dark=false){const c=document.createElement('canvas');const res=width<1?.375:.75;c.width=1024*res;c.height=192*res;const q=c.getContext('2d');q.scale(res,res);q.fillStyle=dark?'#153438':'#e9dfc2';q.fillRect(0,0,1024,192);q.strokeStyle='#b39a63';q.lineWidth=6;q.strokeRect(12,12,1000,168);q.fillStyle=dark?'#e9d7a5':'#33423d';q.font='500 64px Georgia';q.textAlign='center';q.textBaseline='middle';q.fillText(text,512,100,960);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const m=new THREE.Mesh(new THREE.PlaneGeometry(width,height),new THREE.MeshBasicMaterial({map:t,side:THREE.FrontSide}));m.position.set(x,y,z);m.rotation.y=rot;root.add(m);return m;}
   function wallZ(y,z,x1,x2,mat=mats.walnut,door=true,h=3.3){if(door){box(mat,(x1-1.5)/2,y+h/2,z,-1.5-x1,h,.2,true);box(mat,(x2+1.5)/2,y+h/2,z,x2-1.5,h,.2,true);box(mat,0,y+3.05,z,3,.5,.2);}else box(mat,(x1+x2)/2,y+h/2,z,x2-x1,h,.2,true);}
-  function windowWall(y,x,z1,z2,doorZ=null,inside=mats.ash){const sign=Math.sign(x);for(let z=z1;z<z2-.01;z+=3){const end=Math.min(z+3,z2),zz=(z+end)/2,w=end-z;if(doorZ!==null&&(Array.isArray(doorZ)?doorZ:[doorZ]).some(d=>Math.abs(zz-d)<2.9)){box(mats.white,x,y+3.15,zz,.25,.3,w);continue;}box(mats.white,x,y+.32,zz,.25,.64,w,true);box(mats.white,x,y+3.12,zz,.25,.4,w);box(inside,x-sign*.14,y+.34,zz,.035,.65,w-.05);box(mats.glass,x,y+1.82,zz,.035,2.33,w-.16);box(mats.white,x,y+1.8,z,.2,2.7,.09);colliders.push({x1:x-.13,x2:x+.13,z1:z,z2:end,y1:y,y2:y+3.2});rod(mats.brass,[x-sign*.17,y+.7,z],[x-sign*.17,y+.7,end],.025);}}
+  function windowWall(y,x,z1,z2,doorZ=null,inside=mats.ash){const sign=Math.sign(x);for(let z=z1;z<z2-.01;z+=3){const end=Math.min(z+3,z2),zz=(z+end)/2,w=end-z;if(doorZ!==null&&(Array.isArray(doorZ)?doorZ:[doorZ]).some(d=>Math.abs(zz-d)<2.9)){box(mats.white,x,y+3.15,zz,.25,.3,w);continue;}details.windowTrim(y,x,zz,w);box(mats.white,x,y+.32,zz,.25,.64,w,true);box(mats.white,x,y+3.12,zz,.25,.4,w);box(inside,x-sign*.14,y+.34,zz,.035,.65,w-.05);box(mats.glass,x,y+1.82,zz,.035,2.33,w-.16);box(mats.white,x,y+1.8,z,.2,2.7,.09);colliders.push({x1:x-.13,x2:x+.13,z1:z,z2:end,y1:y,y2:y+3.2});rod(mats.brass,[x-sign*.17,y+.7,z],[x-sign*.17,y+.7,end],.025);}}
   function roomFloor(y,x1,x2,z1,z2,mat=mats.carpet,holes=[]){let rs=[{x1,x2,z1,z2}];for(const h of holes){const ns=[];for(const r of rs){if(h.x2<=r.x1||h.x1>=r.x2||h.z2<=r.z1||h.z1>=r.z2){ns.push(r);continue;}const a=Math.max(r.x1,h.x1),b=Math.min(r.x2,h.x2),c=Math.max(r.z1,h.z1),d=Math.min(r.z2,h.z2);ns.push({x1:r.x1,x2:a,z1:r.z1,z2:r.z2},{x1:b,x2:r.x2,z1:r.z1,z2:r.z2},{x1:a,x2:b,z1:r.z1,z2:c},{x1:a,x2:b,z1:d,z2:r.z2});}rs=ns;}for(const r of rs)if(r.x2>r.x1&&r.z2>r.z1)box(mat,(r.x1+r.x2)/2,y+.015,(r.z1+r.z2)/2,r.x2-r.x1,.025,r.z2-r.z1);}
   function zone(id,name,subtitle,deck,y,x1,x2,z1,z2,sound='lounge'){zones.push({id,name,subtitle,deck,y,x1,x2,z1,z2,sound});}
   function destination(id,name,deck,x,y,z,yaw,description){destinations.push({id,name,deck,x,y,z,yaw,description});}
@@ -38,7 +43,7 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   const lightWashMap=texture(128,128,(q,w,h)=>{const g=q.createRadialGradient?.(w/2,h/2,2,w/2,h/2,w/2);if(g?.addColorStop){g.addColorStop(0,'rgba(255,213,142,.6)');g.addColorStop(.36,'rgba(255,203,123,.22)');g.addColorStop(1,'rgba(255,193,110,0)');q.fillStyle=g;}else q.fillStyle='rgba(255,213,142,.2)';q.fillRect(0,0,w,h);});
   const lightWash=new THREE.MeshBasicMaterial({map:lightWashMap,transparent:true,opacity:.06,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
   function lamp(x,y,z,type='ceiling'){
-    if(type==='ceiling'){
+    light.pool(x,y,z,type==='ceiling'?3.35:1.8,type==='ceiling'?3.35:1.8,.89,true);if(type==='ceiling'){
       cyl(mats.brass,x,y+3.12,z,.15,.055);cyl(mats.brass,x,y+2.98,z,.023,.3);cyl(mats.glow,x,y+2.82,z,.32,.13);cyl(mats.brass,x,y+2.9,z,.37,.035);cyl(mats.brass,x,y+2.74,z,.30,.024);
       instance('glowPlane',lightWash,x,y+.041,z,2.8,2.8,1,-Math.PI/2);
     }else{
@@ -53,17 +58,17 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
     part('rounded',-1.08,.63,0,.18,.52,.92,mat);part('rounded',1.08,.63,0,.18,.52,.92,mat);
     for(const a of[-.85,.85])for(const b of[-.27,.27])part('box',a,.14,b,.06,.28,.06,mats.walnut);
     for(const xx of[-.52,.52])part('box',xx,.58,-.37,.89,.013,.014,mats.linen);
-    const hw=rot%Math.PI===0?1.2:.55,hd=rot%Math.PI===0?.55:1.2;colliders.push({x1:x-hw,x2:x+hw,z1:z-hd,z2:z+hd,y1:y,y2:y+1.2});
+    const hw=rot%Math.PI===0?1.2:.55,hd=rot%Math.PI===0?.55:1.2;light.pool(x,y,z,hw*1.54,hd*1.62,.91);colliders.push({x1:x-hw,x2:x+hw,z1:z-hd,z2:z+hd,y1:y,y2:y+1.2});
   }
   function chair(x,y,z,mat=mats.aqua,rot=0,solid=true){const c=Math.cos(rot),s=Math.sin(rot),p=(kind,a,b,d,w,h,l,m,rx=0)=>instance(kind,m,x+a*c+d*s,y+b,z-a*s+d*c,w,h,l,rx,rot,0);
     p('rounded',0,.42,0,.72,.12,.69,mats.walnut);p('rounded',0,.49,-.015,.68,.19,.65,mat);p('rounded',0,.85,.27,.74,.65,.14,mats.walnut,-.06);p('rounded',0,.86,.22,.67,.58,.13,mat,-.06);
     for(const a of[-.28,.28])for(const b of[-.24,.24]){const ax=x+a*c+b*s,az=z-a*s+b*c,baseX=x+a*1.13*c+b*1.08*s,baseZ=z-a*1.13*s+b*1.08*c;rod(mats.walnut,[baseX,y+.025,baseZ],[ax,y+.43,az],.028);}
-    if(solid)colliders.push({x1:x-.4,x2:x+.4,z1:z-.4,z2:z+.4,y1:y,y2:y+1.1});
+    light.pool(x,y,z,.688,.669,.86);if(solid)colliders.push({x1:x-.4,x2:x+.4,z1:z-.4,z2:z+.4,y1:y,y2:y+1.1});
   }
   function table(x,y,z,r=.8,h=.68,cloth=false){
     cyl(mats.brass,x,y+h/2,z,.047,h);cyl(mats.walnut,x,y+.045,z,.35,.065);cyl(mats.brass,x,y+.084,z,.29,.018);cyl(cloth?mats.linen:mats.ash,x,y+h,z,r,.055);
     if(cloth)instance('cloth',mats.linen,x,y+h+.034,z,r,1,r);else{cyl(mats.brass,x,y+h-.012,z,r*1.01,.016);cyl(mats.ash,x,y+h+.018,z,r*.99,.025);}
-    colliders.push({x1:x-r,x2:x+r,z1:z-r,z2:z+r,y1:y,y2:y+h+.08});
+    light.pool(x,y,z,r*1.48,r*1.48,.75);light.pool(x,y,z,.571,.571,.87);colliders.push({x1:x-r,x2:x+r,z1:z-r,z2:z+r,y1:y,y2:y+h+.08});
   }
   function vase(x,y,z){
     cyl(mats.porcelain,x,y+.12,z,.08,.23);cyl(mats.brass,x,y+.23,z,.078,.017);cyl(mats.porcelain,x,y+.038,z,.092,.07);
@@ -85,7 +90,14 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
     }
   }
   function planter(x,y,z){palm(x,y,z,1.0);colliders.push({x1:x-.32,x2:x+.32,z1:z-.32,z2:z+.32,y1:y,y2:y+.8});}
-  function art(x,y,z,w=3,h=1.5,rot=0){const tx=texture(768,384,(q,W,H)=>{q.fillStyle='#cab67f';q.fillRect(0,0,W,H);q.fillStyle='#345c60';q.beginPath();q.moveTo(0,H);q.bezierCurveTo(W*.25,0,W*.4,H*.2,W*.6,H);q.fill();q.fillStyle='#ad6246';q.fillRect(W*.51,H*.1,W*.12,H*.7);q.strokeStyle='#ebe1bb';q.lineWidth=15;q.beginPath();q.moveTo(W*.1,H*.3);q.lineTo(W*.8,H*.2);q.lineTo(W*.9,H*.7);q.stroke();q.fillStyle='#2a3b39';q.beginPath();q.arc(W*.35,H*.4,H*.2,0,Math.PI*2);q.fill();});const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.16,roughness:.9,side:THREE.DoubleSide}));mesh.position.set(x,y,z);mesh.rotation.y=rot;root.add(mesh);instance('box',mats.brass,x,y,z-.03,w+.12,h+.12,.05,0,rot,0);}
+  function art(x,y,z,w=3,h=1.5,rot=0,mural=false){const tx=texture(768,384,(q,W,H)=>{q.fillStyle='#cab67f';q.fillRect(0,0,W,H);q.fillStyle='#345c60';q.beginPath();q.moveTo(0,H);q.bezierCurveTo(W*.25,0,W*.4,H*.2,W*.6,H);q.fill();q.fillStyle='#ad6246';q.fillRect(W*.51,H*.1,W*.12,H*.7);q.strokeStyle='#ebe1bb';q.lineWidth=15;q.beginPath();q.moveTo(W*.1,H*.3);q.lineTo(W*.8,H*.2);q.lineTo(W*.9,H*.7);q.stroke();q.fillStyle='#2a3b39';q.beginPath();q.arc(W*.35,H*.4,H*.2,0,Math.PI*2);q.fill();});const mesh=new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshStandardMaterial({map:tx,emissive:0xffffff,emissiveMap:tx,emissiveIntensity:.16,roughness:.9,side:THREE.DoubleSide}));mesh.position.set(x,y,z);mesh.rotation.y=rot;root.add(mesh);
+    instance('box',mats.brass,x-Math.sin(rot)*.03,y,z-Math.cos(rot)*.03,w+.12,h+.12,.05,0,rot,0);
+    if(mural && typeof Image!=='undefined'){
+      const img=new Image();
+      img.onload=()=>{tx.image.getContext('2d').drawImage(img,0,0,768,384);tx.needsUpdate=true;};
+      img.src=new URL('./assets/riviera.webp',import.meta.url).href;
+    }
+  }
   // October 1959 passenger-plan topology. Elevations, room widths and the
   // navigable stair flights remain practical approximations, not measured plans.
   const stairSpecs=[
@@ -103,7 +115,7 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   function landing(x1,x2,z1,z2,y,mat=mats.rubber){box(mat,(x1+x2)/2,y-.06,(z1+z2)/2,x2-x1,.12,z2-z1);rectFloor(x1,x2,z1,z2,y);}
   function flight(id,x1,x2,z1,z2,y1,y2,labelText){
     const n=12,w=x2-x1,dy=(y2-y1)/n,len=z2-z1;
-    for(let i=0;i<n;i++){const y=Math.max(y1+dy*i,y1+dy*(i+1)),z=z1+len*(i+.5)/n;box(mats.rubber,(x1+x2)/2,y-.055,z,w,.11,len/n+.015);box(mats.rosewood,(x1+x2)/2,y-Math.abs(dy)/2-.04,z1+len*(dy>0?i:i+1)/n,w,Math.abs(dy),.05);}
+    for(let i=0;i<n;i++){const y=Math.max(y1+dy*i,y1+dy*(i+1)),z=z1+len*(i+.5)/n;box(mats.rubber,(x1+x2)/2,y-.055,z,w,.11,len/n+.015);if(id.startsWith('forward'))details.stair((x1+x2)/2,y,z1+len*(dy>0?i:i+1)/n,w);box(mats.rosewood,(x1+x2)/2,y-Math.abs(dy)/2-.04,z1+len*(dy>0?i:i+1)/n,w,Math.abs(dy),.05);}
     floors.push({x1,x2,z1,z2,y1,y2,axis:'z'});
     for(const x of[x1+.06,x2-.06]){rod(mats.brass,[x,y1+1.02,z1],[x,y2+1.02,z2],.035);for(let i=0;i<=n;i+=2){const t=i/n,yy=y1+(y2-y1)*t;cyl(mats.brass,x,yy+.49,z1+len*t,.021,.98);}colliders.push({x1:x-.06,x2:x+.06,z1,z2,y1:Math.min(y1,y2),y2:Math.max(y1,y2)+1.1,stairRail:true});}
     const lowerLanding={x:(x1+x2)/2,y:Math.min(y1,y2),z:y1<y2?z1-.28:z2+.28};
@@ -124,25 +136,35 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   }
   function partitionX(y,x,z1,z2,doorZ=null,mat=mats.rosewood){const h=3.3;if(doorZ===null){box(mat,x,y+h/2,(z1+z2)/2,.16,h,z2-z1,true);return;}if(doorZ-1>z1)box(mat,x,y+h/2,(z1+doorZ-1)/2,.16,h,doorZ-1-z1,true);if(doorZ+1<z2)box(mat,x,y+h/2,(z2+doorZ+1)/2,.16,h,z2-doorZ-1,true);box(mat,x,y+3.0,doorZ,.16,.6,2);}
   function roomShell(y,z1,z2,title,mat=mats.carpet,doors=[(z1+z2)/2],w=9.65){
-    for(const s of[-1,1]){windowWall(y,s*w,z1,z2,doors,mats.ash);for(const dz of doors)label(title,s*(w+.17),y+2.65,dz,Math.min(5.0,z2-z1-1),.43,s>0?Math.PI/2:-Math.PI/2);}
+    details.salon(y,z1,z2,title,w);for(const s of[-1,1]){windowWall(y,s*w,z1,z2,doors,mats.ash);for(const dz of doors)label(title,s*(w+.17),y+2.65,dz,Math.min(5.0,z2-z1-1),.43,s>0?Math.PI/2:-Math.PI/2);}
     wallZ(y,z1,-w,w,mats.ash,true);wallZ(y,z2,-w,w,mats.ash,true);const floorMat=mat===mats.carpet?(title.includes('FESTE')||title.includes('TEATRO')?mats.carpetWine:title.includes('CABINA')?mats.carpetOlive:mats.carpet):mat;finishFloor(y,-w+.16,w-.16,z1+.12,z2-.12,floorMat);
     for(const xx of[-w+.23,w-.23])box(mats.brass,xx,y+.043,(z1+z2)/2,.035,.012,z2-z1-.3);for(const zz of[z1+.26,z2-.26])box(mats.brass,0,y+.043,zz,w*2-.46,.012,.035);
     for(const side of[-1,1])for(const zz of[z1+3,z2-3]){const xx=side*(w-.18);box(mats.brass,xx,y+1.9,zz,.08,.63,.25);box(mats.glow,xx-side*.055,y+1.92,zz,.07,.43,.17);}
     for(let z=z1+3.5;z<z2-2;z+=7)for(const x of[-5,5])lamp(x,y,z);
   }
-  function loungeFurniture(y,z1,z2,color=mats.aqua,w=9.6){for(let z=z1+4.3;z<z2-2.5;z+=8)for(const s of[-1,1]){sofa(s*5.5,y,z-1.4,color);chair(s*4.3,y,z+1.1,mats.ochre,Math.PI);chair(s*6.8,y,z+1.1,mats.coral,Math.PI);table(s*5.5,y,z,.56,.5);vase(s*5.5,y+.54,z);lamp(s*(w-.8),y,z-1,'standing');}}
-  function ballroom(y,z1,z2,color=mats.coral){finishFloor(y,-4,4,z1+2,z2-2,mats.ash);for(let z=z1+1;z<z2;z+=2.4){box(mats.rosewood,0,y+3.25,z,18.7,.07,.06);for(const x of[-7,-3.5,0,3.5,7])box(mats.rosewood,x,y+3.23,z,.055,.07,2.4);}for(let z=z1+4;z<z2-2;z+=7)for(const s of[-1,1]){sofa(s*7.4,y,z,color,s>0?Math.PI/2:-Math.PI/2);table(s*5.8,y,z,.5,.51);}art(-5.4,y+1.9,z2-.18,5.3,1.65,Math.PI);}
-  function dining(y,z1,z2,wide=true){for(let z=z1+4.2;z<z2-2.5;z+=7)for(const s of[-1,1]){const x=s*5.1;table(x,y,z,1.13,.79,true);for(let i=0;i<4;i++){const a=i*Math.PI/2;chair(x+Math.sin(a)*1.62,y,z+Math.cos(a)*1.62,i%2?mats.aqua:mats.ochre,a);cyl(mats.white,x+Math.sin(a)*.73,y+.835,z+Math.cos(a)*.73,.21,.025);cyl(mats.glass,x+Math.sin(a+.24)*.82,y+.93,z+Math.cos(a+.24)*.82,.055,.16);}vase(x,y+.84,z);cyl(mats.silver,x,y+2.78,z,.54,.12);cyl(mats.glow,x,y+2.7,z,.45,.08);}for(const x of[-7.6,7.6]){box(mats.rosewood,x,y+.5,z2-1.3,2.5,1,1,true);box(mats.marble,x,y+1.025,z2-1.3,2.55,.05,1.04);palm(x,y+1.06,z2-1.3,.82);}}
-  function bench(x,y,z,rot=0){instance('box',mats.ash,x,y+.47,z,2.1,.1,.5,0,rot,0);instance('box',mats.ash,x+Math.sin(rot)*.23,y+.85,z+Math.cos(rot)*.23,2.1,.56,.07,0,rot,0);for(const s of[-.8,.8])instance('box',mats.white,x+Math.cos(rot)*s,y+.23,z-Math.sin(rot)*s,.06,.46,.45,0,rot,0);}
-  function bedCabin(y,z,side,number,deep=9.5){const x=side*5.9,outer=deep,inner=2.05,z1=z-4.45,z2=z+4.45;box(mats.cream,side*(outer+inner)/2,y+1.62,z1,outer-inner,3.24,.14,true);box(mats.cream,side*(outer+inner)/2,y+1.62,z2,outer-inner,3.24,.14,true);partitionX(y,side*inner,z1,z2,z,mats.rosewood);finishFloor(y,side<0?-outer:-(-inner),side<0?-inner:outer,z1+.08,z2-.08,mats.carpet);
-    box(mats.walnut,side*7.4,y+.32,z,1.6,.64,2.35,true);box(mats.linen,side*7.4,y+.68,z,1.56,.18,2.3);box(mats.linen,side*7.4,y+.84,z-.72,1.4,.16,.4);box(mats.aqua,side*7.4,y+.81,z+.62,1.58,.07,.7);box(mats.rosewood,side*7.4,y+.86,z-1.23,1.7,1.7,.1);box(mats.ash,side*3.9,y+.38,z-2.7,1.7,.76,.66,true);chair(side*4.1,y,z-1.6,mats.coral,Math.PI);box(mats.rosewood,side*(outer-.63),y+1.12,z+3.0,1.15,2.24,.75,true);lamp(side*4.8,y,z);label(String(number),side*(inner-.1),y+2.25,z+.94,.85,.23,side<0?Math.PI/2:-Math.PI/2);waypoint('cabin-'+number,side*4.8,y,z);}
+  function loungeFurniture(y,z1,z2,color=mats.aqua,w=9.6){for(let z=z1+4.3;z<z2-2.5;z+=8)for(const s of[-1,1]){sofa(s*5.5,y,z-1.4,color,Math.PI);chair(s*4.3,y,z+1.1,mats.ochre,0);chair(s*6.8,y,z+1.1,mats.coral,0);table(s*5.5,y,z,.56,.5);vase(s*5.5,y+.54,z);lamp(s*(w-.8),y,z-1,'standing');}}
+  function ballroom(y,z1,z2,color=mats.coral){for(const z of [z1+2,z2-2])box(mats.brass,0,y+.052,z,8.04,.016,.053);
+    for(const x of [-4,4])box(mats.brass,x,y+.052,(z1+z2)/2,.053,.016,z2-z1-4);
+    box(mats.parquet,0,y+.037,(z1+z2)/2,8,.016,z2-z1-4);
+    for(let zz=z1+5;zz<z2-3;zz+=7.25){
+      cyl(mats.brass,0,y+3.02,zz,.047,.46);
+      for(let a=0;a<6;a++){
+        const x=Math.cos(a*Math.PI/3),dz=Math.sin(a*Math.PI/3);
+        rod(mats.brass,[0,y+2.86,zz],[x,y+2.71,zz+dz],.021);
+        instance('bud',mats.glow,x,y+2.643,zz+dz,.133,.133,.133);
+      }
+      light.pool(0,y,zz,5,4,.95,true);
+    }for(let z=z1+1;z<z2;z+=2.4){box(mats.rosewood,0,y+3.25,z,18.7,.07,.06);for(const x of[-7,-3.5,0,3.5,7])box(mats.rosewood,x,y+3.23,z,.055,.07,2.4);}for(let z=z1+4;z<z2-2;z+=7)for(const s of[-1,1]){sofa(s*7.4,y,z,color,s>0?Math.PI/2:-Math.PI/2);table(s*5.8,y,z,.5,.51);}art(-5.4,y+1.9,z2-.18,5.3,1.65,Math.PI);}
+  function dining(y,z1,z2,wide=true){for(let z=z1+4.2;z<z2-2.5;z+=7)for(const s of[-1,1]){const x=s*5.1;table(x,y,z,1.13,.79,true);for(let i=0;i<4;i++){const a=i*Math.PI/2;chair(x+Math.sin(a)*1.62,y,z+Math.cos(a)*1.62,i%2?mats.aqua:mats.ochre,a);cyl(mats.white,x+Math.sin(a)*.73,y+.835,z+Math.cos(a)*.73,.21,.025);details.setting(x,y,z,a,y===decks.foyer&&z1<0&&i===0);}vase(x,y+.84,z);}for(const x of[-7.6,7.6]){box(mats.rosewood,x,y+.5,z2-1.3,2.5,1,1,true);box(mats.marble,x,y+1.025,z2-1.3,2.55,.05,1.04);palm(x,y+1.06,z2-1.3,.82);}}
+  function bench(x,y,z,rot=0){light.pool(x,y,z,rot===0?1.52:.72,rot===0?.72:1.52,.8);instance('box',mats.ash,x,y+.47,z,2.1,.1,.5,0,rot,0);instance('box',mats.ash,x+Math.sin(rot)*.23,y+.85,z+Math.cos(rot)*.23,2.1,.56,.07,0,rot,0);for(const s of[-.8,.8])instance('box',mats.white,x+Math.cos(rot)*s,y+.23,z-Math.sin(rot)*s,.06,.46,.45,0,rot,0);}
+  function bedCabin(y,z,side,number,deep=9.5){details.cabin(y,z,side,number,deep);const x=side*5.9,outer=deep,inner=2.05,z1=z-4.45,z2=z+4.45;box(mats.cream,side*(outer+inner)/2,y+1.62,z1,outer-inner,3.24,.14,true);box(mats.cream,side*(outer+inner)/2,y+1.62,z2,outer-inner,3.24,.14,true);partitionX(y,side*inner,z1,z2,z,mats.rosewood);finishFloor(y,side<0?-outer:-(-inner),side<0?-inner:outer,z1+.08,z2-.08,mats.carpet);
+    box(mats.walnut,side*7.4,y+.32,z,1.6,.64,2.35,true);box(mats.linen,side*7.4,y+.68,z,1.56,.18,2.3);box(mats.aqua,side*7.4,y+.81,z+.62,1.58,.07,.7);box(mats.rosewood,side*7.4,y+.86,z-1.23,1.7,1.7,.1);box(mats.ash,side*3.9,y+.38,z-2.7,1.7,.76,.66,true);chair(side*4.1,y,z-1.6,mats.coral,0);box(mats.rosewood,side*(outer-.63),y+1.12,z+3.0,1.15,2.24,.75,true);lamp(side*4.8,y,z);label(String(number),side*(inner-.1),y+2.25,z+.94,.85,.23,side<0?Math.PI/2:-Math.PI/2);waypoint('cabin-'+number,side*4.8,y,z);}
   function cabinRows(y,zs,base,deep=9.5){for(const s of[-1,1])for(let i=0;i<zs.length;i++)bedCabin(y,zs[i],s,base+(s<0?0:50)+i,deep);finishFloor(y,-1.9,1.9,Math.min(...zs)-4.45,Math.max(...zs)+4.45,mats.carpet);}
   function pool(y,z,width,length,id,name,deckName){
     box(mats.pooltile,0,y+.1,z,width+.6,.2,length+.6,true);box(mats.pool,0,y+.225,z,width,.035,length);
     for(const x of[-width/2-.35,width/2+.35])box(mats.linen,x,y+.24,z,.32,.18,length+.95);
     for(const zz of[z-length/2-.35,z+length/2+.35])box(mats.linen,0,y+.24,zz,width+1.0,.18,.32);
-    const sideX=width/2+2.1;for(const s of[-1,1])for(let zz=z-length/2;zz<=z+length/2;zz+=3.5){const x=s*sideX;instance('box',mats.linen,x,y+.42,zz,.8,.12,1.7);instance('box',mats.linen,x,y+.72,zz-.7,.8,.1,.85,-.65,0,0);for(const a of[-.5,.5])box(mats.ash,x,y+.22,zz+a,.7,.44,.06);}
-    for(const s of[-1,1]){rod(mats.silver,[s*(width/2-.4),y+.25,z-length/2+.7],[s*(width/2-.4),y+1,z-length/2+.7],.035);rod(mats.silver,[s*(width/2-.4),y+1,z-length/2+.7],[s*(width/2-.4),y+1,z-length/2+1.6],.035);}
+    details.basin(y,z,width,length);
     const viewingZ=z-length/2-2.3;destination(id,name,deckName,0,y,viewingZ,Math.PI,'Open water, deck chairs, and an uninterrupted ocean horizon.');waypoint(id+'-aft',0,y,z+length/2+1.4);
   }
   // Hull dimensions are a 232 m × 28 m working envelope, with an approximate
@@ -188,8 +210,8 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   label('CAPPELLA',0,f+2.7,-50.87,3,.4);zone('chapel','Chapel','A quiet chapel forward of the first-class foyer','Foyer Deck',f,-4.6,4.6,-67,-51);destination('chapel','Chapel','Foyer Deck',0,f,-54,0,'The centreline chapel shown on the original passenger plan.');
   // Three broad illuminated ceiling recesses described in the contemporary report.
   for(const z of[-47,-40,-21]){box(mats.rosewood,0,f+3.26,z,15.2,.08,4.2);box(mats.glow,0,f+3.205,z,14.6,.035,3.65);for(const x of[-7.45,7.45])box(mats.brass,x,f+3.18,z,.045,.03,3.8);}
-  sofa(7.3,f,-45,mats.ochre,Math.PI/2);sofa(-7.3,f,-45,mats.coral,-Math.PI/2);box(mats.rosewood,-7.7,f+.52,-20.7,3.5,1.04,1.0,true);label('INFORMAZIONI',-7.7,f+1.6,-21.26,2.5,.34,Math.PI);label('LEONARDO DA VINCI',0,f+2.6,-18.14,5.5,.5,Math.PI);vase(-8.5,f+1.05,-20.7);vase(-6.9,f+1.05,-20.7);
-  roomShell(f,-18,8,'RISTORANTE CAPRI',mats.rubber,[-9,1],10.3);dining(f,-18,8);art(-6,f+1.85,7.83,5.2,1.6,Math.PI);
+  sofa(7.3,f,-45,mats.ochre,Math.PI/2);sofa(-7.3,f,-45,mats.coral,-Math.PI/2);box(mats.rosewood,-7.7,f+.52,-20.7,3.5,1.04,1.0,true);label('INFORMAZIONI',-7.7,f+1.85,-18.23,2.5,.34,Math.PI);label('LEONARDO DA VINCI',0,f+2.6,-18.14,5.5,.5,Math.PI);light.pool(-7.7,f,-20.7,2.67,1.02,.92);
+  roomShell(f,-18,8,'RISTORANTE CAPRI',mats.rubber,[-9,1],10.3);dining(f,-18,8);art(5.85,f+1.82,-17.818,5.28,1.76,0,true);art(-6,f+1.85,7.83,5.2,1.6,Math.PI);
   // Service/galley block between the two class restaurants; passages remain open.
   finishFloor(f,-10.3,10.3,8,31,mats.rubber);
   for(const x of[-7.2,7.2]){partitionX(f,x,8,31,null,mats.cream);for(const z of[12,20,28])box(mats.silver,x+(x<0?-1.3:1.3),f+.47,z,1.65,.94,3.8,true);}label('CUCINE',-8.5,f+2.55,8.1,1.8,.4);label('CUCINE',8.5,f+2.55,8.1,1.8,.4);
@@ -219,7 +241,7 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   for(const s of[-1,1])partitionX(p,s*4.4,17.8,29,26,mats.ash);
   for(const x of[-6.9,6.9]){box(mats.ash,x,p+.55,12,3.7,1.1,.82,true);box(mats.marble,x,p+1.12,12,3.85,.08,.97);for(const xx of[x-.95,x,x+.95]){cyl(mats.brass,xx,p+.4,14.1,.04,.8);cyl(mats.aqua,xx,p+.83,14.1,.28,.11);}for(const zz of[12,15])cyl(mats.glow,x,p+3.15,zz,.25,.05);}
   label('GRANDE BAR',-6.9,p+2.6,10.15,3.8,.38);label('SALA LETTURA E SCRITTURA',-6.9,p+2.6,28.86,4.9,.35,Math.PI);label('SALA DA GIOCO',6.9,p+2.6,28.86,3.7,.36,Math.PI);
-  for(const z of[21.3,26]){box(mats.ash,-7.2,p+.76,z,2.3,.1,1.0,true);chair(-7.2,p,z+1.0,mats.leather,Math.PI);table(6.9,p,z,.75,.7);chair(5.7,p,z,mats.ochre,-Math.PI/2);chair(8.1,p,z,mats.aqua,Math.PI/2);}
+  for(const z of[21.3,26]){box(mats.ash,-7.2,p+.76,z,2.3,.1,1.0,true);chair(-7.2,p,z+1.0,mats.leather,0);table(6.9,p,z,.75,.7);chair(5.7,p,z,mats.ochre,-Math.PI/2);chair(8.1,p,z,mats.aqua,Math.PI/2);}
   for(const h of[.4,.9,1.4,1.9]){box(mats.rosewood,-9.3,p+h,23,.18,.08,8);for(let i=0;i<18;i++)box([mats.coral,mats.dark,mats.ochre][i%3],-9.15,p+h+.19,19.3+i*.42,.22,.32,.26);}
   roomShell(p,29,53,'SALA FESTE E SOGGIORNO · CABINA',mats.carpet,[40],9.65);ballroom(p,29,53,mats.ochre);
   roomShell(p,53,75,'GRANDE BAR · CLASSE CABINA',mats.carpet,[61,72],9.65);
@@ -451,8 +473,19 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   function updateKeepsakes(dt){for(const a of journeyArtifacts){if(!a.group.visible||!a.collected)continue;a.opacity=Math.max(0,a.opacity-Math.max(0,dt)*2.6);a.materials.forEach((m,i)=>m.opacity=a.baseOpacities[i]*a.opacity);if(a.opacity===0)a.group.visible=false;}}
 
   for(const [x,y,z]of[[0,p+2.4,-48],[0,p+2.4,-5],[0,f+2.4,-6],[0,f+2.4,42]]){const light=new THREE.PointLight(0xffd6a0,3.2,23,1.6);light.position.set(x,y,z);root.add(light);lamps.push({light,material:mats.glow,baseIntensity:3.2});}
-  for(const b of batches.values()){const mesh=new THREE.InstancedMesh(b.geo,b.mat,b.matrices.length);for(let i=0;i<b.matrices.length;i++)mesh.setMatrixAt(i,b.matrices[i]);mesh.instanceMatrix.needsUpdate=true;mesh.receiveShadow=true;mesh.castShadow=false;mesh.computeBoundingSphere();root.add(mesh);}
-  function update(dt,elapsed,night=0){updateKeepsakes(dt);mats.glow.emissiveIntensity=.78+night*.57;lightWash.opacity=.035+night*.075;for(const it of lamps)it.light.intensity=2.1+night*2.8;mats.pool.color.setHSL(.49,.43,.36+Math.sin(elapsed*.45)*.012);for(const k of['cream','white','ash','walnut','rosewood','rubber','carpet','carpetWine','carpetOlive','linen','aqua','coral','ochre'])mats[k].emissiveIntensity=.06+night*.16;}
+  details.dress();
+  light.finish(colliders);
+  const cull=fitOut(root,batches,mats);
+  const keyLight=scene.getObjectByName('Afternoon sunlight');
+  function update(dt,elapsed,night=0,camera,low=false){
+    cull(camera,low);
+    updateKeepsakes(dt);
+    light.update(elapsed,night,keyLight?Math.min(1,keyLight.intensity*.68):1-night);
+    lightWash.opacity=.035+night*.075;
+    for(const it of lamps)it.light.intensity=2.1+night*2.8;
+    mats.pool.color.setHSL(.49,.43,.36+Math.sin(elapsed*.45)*.012);
+    for(const k of ['cream','white','ash','walnut','rosewood','rubber','carpet','carpetWine','carpetOlive','linen','aqua','coral','ochre'])mats[k].emissiveIntensity=.06+night*.23;
+  }
   const defaultStart=destinations.find(d=>d.id==='promenade');
   return {root,colliders,floors,zones,destinations,lamps,decks,update,stairs,navigationPoints,signposts,journeyArtifacts,updateArtifact,setJourneyActive,defaultStart,layoutVersion:2};
 }
