@@ -11,6 +11,9 @@
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./passage.css">
   <link rel="stylesheet" href="./activities.css">
+  <link rel="stylesheet" href="./crossing.css">
+  <link rel="stylesheet" href="./life.css">
+  <link rel="stylesheet" href="./diversions.css">
 </head>
 <body>
   <canvas id="world" aria-label="First-person view aboard Leonardo da Vinci" tabindex="0"></canvas>
@@ -23,6 +26,7 @@
       <h1 id="title">Leonardo<br><em>da Vinci</em></h1>
       <p class="welcome-copy">An ocean to yourself.</p>
       <p class="welcome-description">Flowers, quiet rooms, and the open sea. Collect eight keepsakes on a gentle voyage of discovery.</p>
+      <button id="tr-open" data-no-translate disabled><strong id="sailingStart">La Traversata</strong><span id="sailingSub">Genova · New York</span></button>
       <p class="voyage-invitation">Eight places · Simple questions · About 20 minutes</p>
       <button id="startJourney" class="primary" disabled>Preparing your voyage…</button>
       <p id="journeyWelcomeStatus" class="welcome-progress"></p>
@@ -41,6 +45,7 @@
     <div id="horizonLabel"><span class="sun-dot" aria-hidden="true"></span><span id="lightLabel">Atlantic afternoon</span><span id="flowLabel">The light moves slowly</span></div>
     <div id="keys"><kbd>W A S D</kbd> walk <span>·</span> drag to look <span>·</span> <kbd>F</kbd> mouse look <span>·</span> <kbd>M</kbd> deck guide</div>
     <div id="touchControls"><div id="joystick" role="button" aria-label="Drag to walk"><div id="stick"></div></div><div id="lookHint">Drag to look around</div></div>
+    <button id="tr-onboard" data-no-translate>La Traversata</button>
     <button id="showControls" hidden>Show controls</button>
     <section id="journeyHud" class="journey-hud" aria-label="Your next discovery" hidden>
       <div class="journey-hud-top"><span id="journeyHudCount"></span><button id="journeyAlbumButton">My album</button></div>
@@ -68,6 +73,7 @@
         <label class="range-label" for="timeSlider">The Atlantic sky <output id="timeOutput">Afternoon</output></label>
         <input id="timeSlider" type="range" min="0" max="1000" value="90">
         <div class="time-choices"><button data-phase="0.09">Daylight</button><button data-phase="0.55">Sunset</button><button data-phase="0.98">Moonlight</button></div>
+        <div id="oceanClock" data-no-translate></div>
         <div class="setting-row"><label for="timeRunning">Let the light change</label><input id="timeRunning" type="checkbox" role="switch" checked></div>
         <div class="setting-row"><label for="journeyLength">Afternoon to night</label><select id="journeyLength"><option value="8">8 minutes</option><option value="24" selected>24 minutes</option><option value="60">One hour</option></select></div>
         <p class="note">Night lingers until you choose another time.</p>
@@ -95,11 +101,12 @@
       </div>
       <div id="guidePanel" hidden>
         <p class="panel-intro">Seven decks to wander. Follow the stairs, or choose a place to begin.</p>
-        <div id="deckMap" aria-label="Schematic ship deck guide"></div>
+        <button id="tr-from-guide" data-no-translate></button><div id="deckMap" aria-label="Schematic ship deck guide"></div>
         <details id="viewTour"><summary id="seatTitle"></summary><div id="seatList"></div></details><div id="destinationList"></div>
         <p class="note">Bow is forward; the three pool terraces step down toward the stern. Room names appear as you enter. The diagram shows the deck order, not exact proportions.</p>
       </div>
       <div id="storiesPanel" hidden>
+        <button id="tr-album-link" data-no-translate></button>
         <p id="storyCount" class="story-count"></p>
         <div class="story-filters" aria-label="Story collection"><button data-story-filter="nearby" aria-pressed="true">Nearby</button><button data-story-filter="menus" aria-pressed="false">Menus</button><button data-story-filter="found" aria-pressed="false">Encountered</button><button data-story-filter="all" aria-pressed="false">All stories</button><button id="heritageTab" data-story-filter="heritage" aria-pressed="false"></button></div>
         <label class="sr-only" for="storySearch">Search stories and menus</label><input id="storySearch" type="search" placeholder="Find a room, dish, or detail…" autocomplete="off">
@@ -126,6 +133,18 @@
     </section>
   </div>
   <div id="fade" aria-hidden="true"></div>
+  <section id="tr-shell" data-no-translate hidden aria-modal="true" role="dialog" aria-label="La Traversata">
+    <div id="tr-top">
+      <button id="tr-back"></button><span id="tr-strip"></span>
+      <div id="tr-right"><button id="tr-quiet"></button><button id="tr-size"></button><button id="tr-close"></button></div>
+    </div>
+    <div id="tr-box" hidden>
+      <div class="tr-heading"><div><div id="tr-count"></div><h2 id="tr-title" tabindex="-1"></h2></div><button id="tr-skip"></button></div>
+      <div id="tr-body"></div>
+    </div>
+    <button id="tr-pin" class="tr-medal" hidden></button>
+    <div id="tr-deck" hidden></div>
+  </section>
   <section id="error" hidden role="alert"><h2>A little trouble coming aboard</h2><p id="errorMessage"></p><button onclick="location.reload()">Try again</button></section>
   <script type="module" src="./main.js"></script>
 </body>

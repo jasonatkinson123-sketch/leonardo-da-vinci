@@ -4,7 +4,7 @@
 
 This edition uses a photographed **October 1959 Italian Line passenger-accommodation plan** as its principal layout reference. The imprint is visible on the artifact, and both sides of the unfolded plan were inspected. The plan establishes the broad deck order, room sequence, passenger-class areas, and stepped aft pools. It replaces the first edition's invented public-room arrangement.
 
-This is still a simplified browser reconstruction, not a surveyed model of the ship on a particular sailing. The brochure predates service, and its low-resolution photographs do not establish exact wall positions, deck heights, every cabin, or staircase construction. Full shipyard drawing sheets have been identified but not obtained. Room sizes and boundaries are simplified, vertical spacings regularized, and stair flights adapted for comfortable movement. Lower accommodation and service decks A–D are omitted. Furniture and decorative artwork are original approximations. Historical reference images and archival recordings are not embedded.
+This is still a simplified browser reconstruction, not a surveyed model of the ship on a particular sailing. The brochure predates service, and its low-resolution photographs do not establish exact wall positions, deck heights, every cabin, or staircase construction. Full shipyard drawing sheets have been identified but not obtained. Room sizes and boundaries are simplified, vertical spacings regularized, and stair flights adapted for comfortable movement. Lower accommodation and service decks A–D are omitted. Furniture and decorative artwork are original approximations. The optional archive includes six licensed photographs, credited below. All game audio is newly created.
 
 The empty ship, peaceful open ocean, accelerated progression from afternoon to sunset and moonlit night, and unrestricted access between spaces are creative choices requested for the experience.
 
@@ -129,6 +129,27 @@ Large readable text, generous controls, optional spoken text, untimed questions 
 
 ## Life on board
 
-The illustrated cover, three scenes in the voyage album, Riviera mosaic and plates of food are new AI-generated interpretations. The deck views are real-time renders of the model. The ticket, newspaper, cabin, correspondence and meal activities imagine a passenger’s day. Personal choices are saved in the browser. The shipboard newspaper links to its sources and identifies references to other vessels and years. The historical comparison in Stories & menus opens external records, including photographs, separately from the new illustrations.
+The illustrated cover, three scenes in the voyage album, Riviera mosaic and plates of food are new AI-generated interpretations. The deck views are real-time renders of the model. The ticket, newspaper, cabin, correspondence and meal activities imagine a passenger’s day. Personal choices are saved in the browser. The shipboard newspaper links to its sources and identifies references to other vessels and years. The historical comparison in Stories & menus links to the original museum records. The additional photo album identifies each original and its license.
 
 The optional bar and ballroom instrumental was made for this game with OpenAI Sound. Onboard effects use synthesized audio. Optional announcements in Italian and reading assistance use voices provided by the browser or operating system. These additions are creative sound design. The original ocean and interior ambience remains available.
+
+## La Traversata
+
+A separate 20-stop programme adds an imaginary day, night and arrival. The clock, weather, sea traffic, wildlife, timing, island and Manhattan waterfront are scenic interpretations. The harbor uses compressed distances and a simplified early-1960s skyline. The other ship photographed in Genoa is *Cristoforo Colombo*. Shipboard photographs taken in 1975 show later conditions and do not establish the appearance of Cabin 353 or the identity of a particular pool.
+
+The letter, broadcasts, diary, cabin contents and postcard texts are fictional. The game uses the documented menus above alongside imagined choices, with menu dates and sources provided in the activity. The [1961 Italian Line sailing brochure](https://digitalcommons.usm.maine.edu/oml-morse-collection-gallery/1752/) is part of the Norman H. Morse Ocean Liner Collection. Period fare, luggage and family stories link to the individual sources in the shipboard bulletin.
+
+The Italian travel panels, cabin details, dinner illustrations and arrival postcard are new AI illustrations. The cinema is a silent illustrated travelogue. The new waltz, foxtrot and arrival music are original instrumentals made for this game with OpenAI Sound. All audio files are hosted with the game. Optional speech uses the browser’s available voices. The game saves personal writing and progress locally in the current browser.
+
+### Photographic credits
+
+Each photograph below was resized and converted to WebP for the game. The license shown applies to that photograph and its resized copy. The credits and links are also available in the album.
+
+| Local image | Photograph on Wikimedia Commons | Credit | License |
+| --- | --- | --- | --- |
+| `archiveGE.webp` | [Cristoforo Colombo in porto di Genova - Erdos foto](https://commons.wikimedia.org/wiki/File:Cristoforo_Colombo_in_porto_di_Genova_-_Erdos_foto.jpg) | KuTeDo | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `archive59.webp` | [IT Naples departing on the Leonardo da Vinci - 1961 (EU61-K41-07) (51585848340)](https://commons.wikimedia.org/wiki/File:IT_Naples_departing_on_the_Leonardo_da_Vinci_-_1961_%28EU61-K41-07%29_%2851585848340%29.jpg) | Charles Edward Hablutzel | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) |
+| `archive71.webp` | [Leonardo da Vinci Cruise Ship Feb 1975 crop](https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_Cruise_Ship_Feb_1975_crop.jpg) | Family photos of Infrogmation | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `archive65.webp` | [Leonardo da Vinci Cruise Ship Feb 1975 06](https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_Cruise_Ship_Feb_1975_06.jpg) | Family photos of Infrogmation | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `archive68.webp` | [Leonardo da Vinci Cruise Ship Feb 1975 09](https://commons.wikimedia.org/wiki/File:Leonardo_da_Vinci_Cruise_Ship_Feb_1975_09.jpg) | Family photos of Infrogmation | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| `archiveNY.webp` | [New York Skyline 1960 1](https://commons.wikimedia.org/wiki/File:New_York_Skyline_1960_1.jpg) | Harold Egeberg · Alex Dawson | [CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/) |

@@ -1,0 +1,320 @@
+/* Keepsakes aboard the Leonardo da Vinci. All artwork is local. */
+.ldvl{
+  --ldvl-ink:#183e40;
+  --ldvl-rust:#893c2d;
+  --ldvl-hair:#b79864;
+  --ldvl-green:#145359;
+  --ldvl-paper:#fff8e9;
+  --ldvl-serifs:Georgia,"Times New Roman",serif;
+  container-type:inline-size;
+  min-width:0;
+  overflow-wrap:anywhere;
+  color-scheme:light;
+  color:var(--ldvl-ink);
+  font:400 max(18px,1rem)/1.5 system-ui,-apple-system,sans-serif;
+  text-align:left;
+}
+body.large-reading .ldvl,.tr-large .ldvl{font-size:max(22px,1.23rem)}
+.ldvl .ldvl-page{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:.68em;
+  min-width:0;
+  margin:4px 0 18px;
+  padding:clamp(17px,4.5%,30px);
+  background:
+    radial-gradient(ellipse at 55% 12%,#fffdf3 0%,transparent 70%),
+    linear-gradient(116deg,#f9efd5,#fff7e2 56%,#f4e5c4);
+  border-radius:5px;
+  color:var(--ldvl-ink);
+  border:1px solid #f7e6ba;
+  box-shadow:0 5px 18px #06161942;
+  scroll-margin-block-start:14px;
+}
+.ldvl .ldvl-page::before{
+  content:"";
+  position:absolute;
+  inset:7px;
+  pointer-events:none;
+  border:1px solid #b89a688f;
+}
+.ldvl .ldvl-lit{
+  background:radial-gradient(ellipse at 50% 35%,#fffbda,#ffe7af 60%,#f3ce95);
+}
+.ldvl .ldvl-mail{
+  background-color:var(--ldvl-paper);
+  border-block:6px solid;
+  border-image:repeating-linear-gradient(121deg,#873731 0 11px,#fff8ec 11px 21px,#25515f 21px 32px,#fff8ec 32px 42px) 6;
+}
+.ldvl .ldvl-kicker{
+  color:var(--ldvl-rust);
+  letter-spacing:.065em;
+  text-transform:uppercase;
+  font-weight:650;
+  line-height:1.36;
+}
+.ldvl .ldvl-heading{
+  margin:-.15em 0 0;
+  color:var(--ldvl-ink);
+  padding-bottom:.25em;
+  border-bottom:3px double var(--ldvl-hair);
+  font:normal 1.72em/1.13 var(--ldvl-serifs);
+  letter-spacing:-.02em;
+  text-wrap:balance;
+  outline:none;
+}
+.ldvl .ldvl-page .ldvl-subhead{
+  margin:.12em 0 0;
+  color:var(--ldvl-ink);
+  font:600 1.14em/1.3 var(--ldvl-serifs);
+}
+.ldvl .ldvl-page .ldvl-copy{
+  font:inherit;
+  line-height:1.48;
+  color:var(--ldvl-ink);
+  margin:0;
+  white-space:pre-line;
+}
+.ldvl .ldvl-page .ldvl-small{color:#4c4a38}
+.ldvl .ldvl-page .ldvl-letter{
+  font:normal 1.18em/1.51 var(--ldvl-serifs);
+  color:#183843;
+  white-space:pre-wrap;
+  padding:.24em .1em .24em .72em;
+  border-inline-start:2px solid var(--ldvl-hair);
+  user-select:text;
+}
+.ldvl .ldvl-live:empty{display:none}
+.ldvl .ldvl-row{
+  display:flex;
+  gap:9px;
+  flex-wrap:wrap;
+}
+.ldvl .ldvl-page .ldvl-btn{
+  display:block;
+  padding:.68em .74em;
+  margin:0;
+  color:var(--ldvl-ink);
+  background:#fffbef;
+  font:600 1em/1.32 system-ui,-apple-system,sans-serif;
+  text-align:center;
+  min-height:50px;
+  min-width:0;
+  max-width:100%;
+  border-radius:5px;
+  border:1px solid #537876;
+  box-shadow:0 2px 2px #44311214;
+  overflow-wrap:anywhere;
+}
+.ldvl .ldvl-row .ldvl-btn{flex:1 1 124px}
+.ldvl .ldvl-page .ldvl-btn[aria-pressed="true"]{
+  background:var(--ldvl-green);
+  border-color:#0f4144;
+  color:white;
+  outline:2px solid #b08d4f;
+  outline-offset:-5px;
+}
+.ldvl .ldvl-btn[aria-pressed="true"]::before{content:"✓ ";font-weight:700}
+.ldvl .ldvl-page .ldvl-primary{
+  background:var(--ldvl-green);
+  color:white;
+  border-color:#123e41;
+  box-shadow:inset 0 0 0 2px #ffffff36,0 2px 1px #33230e2b;
+}
+.ldvl .ldvl-page .ldvl-back{
+  background:transparent;
+  border-color:#897557;
+  box-shadow:none;
+  font-weight:550;
+}
+.ldvl .ldvl-page .ldvl-btn:not(:disabled):hover{
+  color:white;
+  border-color:#673626;
+  background:#833e2f;
+}
+.ldvl .ldvl-page .ldvl-btn:focus-visible,.ldvl .ldvl-page .ldvl-entry:focus-visible{
+  outline:3px solid #8b3422;
+  outline-offset:3px;
+  box-shadow:0 0 0 2px white;
+}
+.ldvl .ldvl-page .ldvl-btn:disabled{opacity:.67;cursor:default}
+.ldvl .ldvl-page .ldvl-btn:not(:disabled):active{box-shadow:inset 0 1px 4px #08151961}
+.ldvl .ldvl-field{font-weight:600}
+.ldvl .ldvl-page .ldvl-entry{
+  display:block;
+  width:100%;
+  margin-top:.4em;
+  padding:.6em .7em;
+  resize:vertical;
+  background:#fffdf5;
+  color:#143f4a;
+  font:normal 1.15em/1.45 var(--ldvl-serifs);
+  border-radius:4px;
+  border:1px solid #637e73;
+  user-select:text;
+}
+.ldvl .ldvl-entry::placeholder{color:#605849}
+.ldvl .ldvl-replies,.ldvl .ldvl-orders{
+  display:grid;
+  gap:10px;
+  grid-template-columns:minmax(0,1fr);
+}
+.ldvl .ldvl-page .ldvl-replies .ldvl-btn{
+  font:normal 1.14em/1.36 var(--ldvl-serifs);
+  text-align:left;
+}
+.ldvl .ldvl-list{
+  margin:0;
+  padding:10px 0 10px 1.4em;
+  border-block:1px solid var(--ldvl-hair);
+  line-height:1.65;
+}
+.ldvl .ldvl-list li::marker{color:var(--ldvl-rust)}
+.ldvl .ldvl-receipt{display:grid;gap:9px}
+.ldvl .ldvl-receipt .ldvl-btn{width:100%;text-align:left}
+.ldvl .ldvl-btn .ldvl-date{display:block;font-weight:400}
+.ldvl .ldvl-photo{
+  display:block;
+  background-color:#dfc99e;
+  background-position:var(--ldvl-image-x) var(--ldvl-image-y);
+  background-repeat:no-repeat;
+  background-size:300% 200%;
+  width:100%;
+  aspect-ratio:4/3;
+}
+.ldvl .ldvl-photo.ldvl-italia{background-image:url('./assets/italia.webp')}
+.ldvl .ldvl-photo.ldvl-tavola{background-image:url('./assets/tavola.webp')}
+.ldvl .ldvl-photo.ldvl-cabina{aspect-ratio:1;background-image:url('./assets/cabina.webp')}
+.ldvl .ldvl-photo.ldvl-capri{
+  background-image:url('./assets/capri.webp');
+  aspect-ratio:3/2;
+  background-size:200% 200%;
+}
+.ldvl .ldvl-photo.ldvl-scene{
+  position:relative;
+  width:min(100%,320px);
+  align-self:center;
+  border:5px solid #fffdf3;
+  outline:1px solid #a1865b8a;
+  box-shadow:0 3px 8px #45371e30;
+}
+.ldvl .ldvl-photo.ldvl-scene.ldvl-cabina{width:min(100%,235px)}
+.ldvl .ldvl-photo.ldvl-postcard{
+  width:min(98%,375px);
+  transform:rotate(-1.2deg);
+  border-width:8px;
+  margin-block:6px;
+  box-shadow:0 4px 7px #4d291e47;
+}
+.ldvl .ldvl-photo.ldvl-postcard::before,.ldvl .ldvl-photo.ldvl-postcard::after{
+  position:absolute;
+  width:30px;
+  aspect-ratio:1;
+  content:"";
+  background:linear-gradient(135deg,#65452b,#ab7848 49%,transparent 50%);
+  top:-11px;
+  left:-11px;
+}
+.ldvl .ldvl-photo.ldvl-postcard::after{inset:auto -11px -11px auto;transform:rotate(180deg)}
+.ldvl .ldvl-tiles{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:12px;
+}
+.ldvl .ldvl-page .ldvl-tile{
+  padding:4px;
+  display:flex;
+  flex-direction:column;
+  border:1px solid #8b7656;
+  box-shadow:0 2px 6px #4a291d17;
+}
+.ldvl .ldvl-tile .ldvl-tile-name{
+  padding:.5em .12em;
+  align-self:center;
+  margin:auto;
+}
+.ldvl .ldvl-tile .ldvl-photo{border-radius:3px}
+.ldvl .ldvl-dim{filter:brightness(.59) saturate(.7) sepia(.12)}
+.ldvl .ldvl-photo.ldvl-warm{
+  box-shadow:0 0 0 1px #ac7942,0 0 26px #e8912f9c;
+  filter:saturate(1.16);
+}
+.ldvl .ldvl-port{
+  position:relative;
+  align-self:center;
+  width:min(95%,260px);
+  aspect-ratio:1;
+  border:7px ridge #bd9155;
+  border-radius:50%;
+  box-shadow:0 3px 8px #4127186b;
+  overflow:hidden;
+  background:#553725;
+}
+.ldvl .ldvl-shut::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:repeating-linear-gradient(90deg,#6d3528,#a3563f 7px,#ba8352 12px,#854533 23px);
+  box-shadow:inset 0 4px 30px #361504a6;
+}
+.ldvl .ldvl-tuner{
+  align-self:center;
+  display:flex;
+  max-width:335px;
+  width:100%;
+  text-align:center;
+  padding:14px 0 6px;
+  color:#fff4bf;
+  position:relative;
+  border-radius:5px;
+  font:600 1em/1.2 var(--ldvl-serifs);
+  background:repeating-linear-gradient(90deg,transparent 0 7px,#d9ba71 7px 8px) center top/100% 7px no-repeat,#493123;
+  border:3px ridge #b7915b;
+}
+.ldvl .ldvl-tuner span{flex:1}
+.ldvl .ldvl-tuner::before{
+  content:"";
+  position:absolute;
+  top:0;
+  bottom:0;
+  left:calc(7.5% + 33.33% * var(--station));
+  width:3px;
+  background:#ff8668;
+  box-shadow:0 0 4px #ff7649;
+}
+@container (max-width:490px){
+  .ldvl .ldvl-tiles{gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ldvl .ldvl-row .ldvl-btn{flex-basis:105px}
+  .ldvl .ldvl-page .ldvl-btn{padding-inline:.55em}
+  .ldvl .ldvl-page .ldvl-tile{padding:4px}
+  .ldvl .ldvl-heading{font-size:1.55em}
+}
+@container (max-width:258px){
+  .ldvl .ldvl-tiles{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:no-preference){
+  .ldvl .ldvl-page{animation:ldvl-enter .22s ease-out}
+  .ldvl .ldvl-page .ldvl-btn{transition:background-color .15s,color .15s}
+  @keyframes ldvl-enter{from{opacity:.88;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+}
+/* The two brass candlesticks are at 36% and 63% of the table illustration. */
+.ldvl .ldvl-photo.ldvl-dark-table{filter:brightness(.68) saturate(.72)}
+.ldvl .ldvl-photo.ldvl-dark-table::before,.ldvl .ldvl-photo.ldvl-dark-table::after{
+  content:"";
+  position:absolute;
+  inset:19.8% auto auto 36.2%;
+  transform:translateX(-50%);
+  width:7%;
+  height:10%;
+  border-radius:50%;
+  background:radial-gradient(ellipse,#273042 34%,#263041a8 57%,transparent 70%);
+}
+.ldvl .ldvl-photo.ldvl-dark-table::after{left:62.6%}
+.ldvl .ldvl-photo.ldvl-tavola.ldvl-warm::after{
+  content:"";
+  position:absolute;
+  inset:0;
+  background:radial-gradient(ellipse 12% 19% at 36.2% 25%,#ffe69a5c,transparent),
+             radial-gradient(ellipse 12% 19% at 62.6% 25%,#ffe69a5c,transparent);
+}

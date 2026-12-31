@@ -3,7 +3,7 @@ import {JOURNEY_STOPS} from './journey-data.js';
 const L=(en,it)=>italian?it:en;
 const $=id=>document.getElementById(id);
 // Close-ups use their own camera pose. No seat position can leak into a walk save.
-const views={
+export const views={
   foyer:[[-7,9.55,-22.28],[-7.63,9.08,-20.60],L('At the purser’s desk','Al banco informazioni')],
   dining:[[5.1,9.32,-5.38],[5.72,8.96,-6.88],L('Lunch at Capri','A pranzo al Capri')],
   bar:[[6.9,12.98,13.92],[6.84,12.82,12.03],L('At the Grande Bar','Al Grande Bar')],

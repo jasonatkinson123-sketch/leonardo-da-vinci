@@ -1,3 +1,6 @@
+import {installClock,phaseAt,clockText} from './ocean-clock.js';
+import {createCrossingSea} from './crossing-sea.js';
+import {createCrossing} from './crossing.js';
 import {italian,t,switchLanguage,initLocale,localizedShip} from './locale.js';
 import {createViews} from './views.js';
 import {onboardAudio} from './onboard-audio.js';
@@ -15,6 +18,7 @@ const $ = id => document.getElementById(id);
 const clamp = THREE.MathUtils.clamp;
 const STORAGE = 'leonardo-voyage-v1';
 const coarse = matchMedia('(pointer:coarse)').matches;
+let crossing,crossingSea,clock,inPort=false,beforePort=true;
 let views,foley,software=false,followSun=true;
 let renderer, scene, camera, ship, sea, audio, stories, journey;
 let started = false, overlayOpen = false, ready = false, elapsed = 0, last = performance.now();
@@ -43,6 +47,7 @@ function announce(message) {
 }
 
 function lightName(value=phase) {
+  if(clock?.hour!=null)return clockText(clock.hour)+' · '+(inPort?'New York':L('Ship time','Ora di bordo'));
   if(value<.27)return 'Atlantic afternoon';
   if(value<.47)return 'Golden afternoon';
   if(value<.66)return 'Sunset at sea';
@@ -51,7 +56,8 @@ function lightName(value=phase) {
 }
 
 function save() {
-  if(!started || pendingTeleport)return;
+  if(!started || pendingTeleport||crossing?.active||inPort)return;
+  clock?.save();
   const state={version:1,layoutVersion:ship.layoutVersion??1,position:player.toArray(),yaw,pitch,phase,minutes,timeRunning,volume,muted,walkSpeed,quality};
   try {localStorage.setItem(STORAGE,JSON.stringify(state));}catch{}
 }
@@ -113,6 +119,7 @@ function refreshLocation() {
 
 function updateAudio(dt) {
   if(!audio||!started)return;
+  crossing?.rain(crossingSea?.rain||0);
   const zone=(views?.zone&&ship.zones.find(z=>z.id===views.zone))||findZone();
   foley?.update(dt,zone,phase,overlayOpen||speaking);
   const sound=zone?.sound||lastSound;
@@ -163,6 +170,7 @@ function openPanel(which='settings',factId=null){
 }
 
 function syncSettings(){
+  clock?.update();
   stories?.syncSettings();
   $('timeSlider').value=Math.round(phase*1000);$('timeOutput').textContent=lightName();
   $('volume').value=Math.round(volume*100);$('volumeOutput').textContent=Math.round(volume*100)+'%';
@@ -195,6 +203,8 @@ function defaultDestination(){return (typeof ship.defaultStart==='object'?ship.d
 
 function begin(restore=false,quietIntro=false){
   if(!ready)return;
+  if(quietIntro){inPort=false;$('tr-port-exit').hidden=true;clock.clear()}
+  $('tr-onboard').textContent=inPort?L('Return to sea','Torna in mare'):L('The crossing','La traversata');
   $('hud').inert=false;
   const destination=defaultDestination();
   const revisedLayout=restore&&saved&&(saved.layoutVersion??1)!==(ship.layoutVersion??1);
@@ -207,6 +217,7 @@ function begin(restore=false,quietIntro=false){
     }
     phase=saved.phase;
   }else phase=.09;
+  if(clock.hour!==null)phase=phaseAt(clock.hour);
   $('welcome').hidden=true;$('hud').hidden=false;started=true;overlayOpen=false;
   clearMovement();refreshLocation();syncSettings();$('world').focus({preventScroll:true});
   audio.setVolume(volume);audio.setMuted(muted);
@@ -245,7 +256,7 @@ function wireControls(){
   $('takeMeDancing').onclick=()=>moveTo(ship.destinations.find(d=>d.id==='ballroom'));
   $('heritageTab').textContent=L('Then & now','Ieri e oggi');
   document.addEventListener('keydown',e=>{
-    if(!views.active)return;
+    if(crossing?.active||!views.active)return;
     if(['Escape','KeyJ','KeyM','KeyN','KeyP'].includes(e.code)){
       const esc=e.code==='Escape';views.stop(esc);if(esc){e.preventDefault();e.stopImmediatePropagation()}
     }
@@ -268,9 +279,10 @@ function wireControls(){
   $('fullscreenButton').addEventListener('click',async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else if(document.documentElement.requestFullscreen)await document.documentElement.requestFullscreen();else announce('Use landscape orientation for the widest view on this device.');}catch{announce('Full screen is unavailable here. Landscape orientation gives a wider view.');}});
   $('hideControlsButton').addEventListener('click',()=>{setControlVisibility(!hiddenControls);closePanel();});
   $('showControls').addEventListener('click',()=>setControlVisibility(false));
-  $('returnWelcome').addEventListener('click',()=>{save();journey.flush();closePanel();started=false;titleNeedsRender=true;$('hud').hidden=true;$('welcome').hidden=false;audio.suspend?.();try{saved=normalizeWalkSave(JSON.parse(localStorage.getItem(STORAGE)));}catch{}$('continue').hidden=!saved;setControlVisibility(false);});
+  $('returnWelcome').addEventListener('click',()=>{if(inPort)$('tr-onboard').click();save();journey.flush();closePanel();started=false;inPort=false;titleNeedsRender=true;$('hud').hidden=true;$('welcome').hidden=false;audio.suspend?.();try{saved=normalizeWalkSave(JSON.parse(localStorage.getItem(STORAGE)));}catch{}$('continue').hidden=!saved;setControlVisibility(false);});
   $('dismissOrientation').addEventListener('click',()=>{$('orientationHint').hidden=true;try{sessionStorage.setItem('voyage-orientation','dismissed');}catch{}});
   document.addEventListener('keydown',e=>{
+    if(crossing?.active){crossing.keydown(e);return}
     if(e.key==='Tab'&&overlayOpen){const focusable=[...$('panel').querySelectorAll('button,a,input,select,textarea,summary')].filter(el=>el.offsetParent!==null);const first=focusable[0],lastItem=focusable.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();lastItem?.focus();}else if(!e.shiftKey&&document.activeElement===lastItem){e.preventDefault();first?.focus();}return;}
     if(e.code==='Escape'){if(overlayOpen)closePanel();else if(started&&!document.pointerLockElement)openPanel();return;}
     if(!started||overlayOpen||['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName))return;
@@ -320,22 +332,41 @@ function wireControls(){
   const releaseStick=e=>{if(e.pointerId===activeStick){activeStick=null;stick.x=stick.y=0;$('stick').style.transform='';}};
   joystick.addEventListener('pointerup',releaseStick);joystick.addEventListener('pointercancel',releaseStick);joystick.addEventListener('lostpointercapture',releaseStick);
   addEventListener('blur',()=>{clearMovement();save();journey.flush();journey.stopSpeech();foley.cancel();audio?.suspend?.();});
-  addEventListener('focus',()=>{last=performance.now();if(started)audio?.resume?.();});
+  addEventListener('focus',()=>{last=performance.now();if(started||crossing?.active)audio?.resume?.();});
   addEventListener('resize',resize);
   addEventListener('pagehide',()=>{save();journey.flush();journey.stopSpeech();});
-  document.addEventListener('visibilitychange',()=>{clearMovement();last=performance.now();if(document.hidden){save();journey.flush();journey.stopSpeech();foley.cancel();audio?.suspend?.();}else if(started)audio?.resume?.();});
+  document.addEventListener('visibilitychange',()=>{clearMovement();last=performance.now();if(document.hidden){save();journey.flush();journey.stopSpeech();foley.cancel();audio?.suspend?.();}else if(started||crossing?.active)audio?.resume?.();});
 }
 
 function frame(now){
   requestAnimationFrame(frame);
   const wallDt=clamp((now-last)/1000,0,2),dt=Math.min(wallDt,.10);last=now;
   if(document.hidden)return;
-  if(!started)return;
+  if(!started&&!crossing?.active)return;
   elapsed+=wallDt;
+  if(crossing.active){
+    crossing.step(wallDt);
+    const low=quality==='low'||quality==='auto'&&(software||autoScale<.75);
+    const interval=1000/(software?3:low?20:30);
+    if(titleNeedsRender||(crossing.moving&&now-lastRender>=interval)){
+      const opts=crossing.before(elapsed);
+      sea.update(elapsed,opts.phase,camera,low);
+      crossingSea.update({dt:titleNeedsRender&&!crossing.moving?0:Math.min(.3,(now-lastRender)/1000),elapsed,camera,low,...opts});
+      crossing.aim();ship.update?.(dt,elapsed,sea.night,camera,low);
+      renderer.render(scene,camera);lastRender=performance.now();titleNeedsRender=false;
+    }
+    hudTimer+=wallDt;
+    if(hudTimer>.22){
+      const outdoors=crossing.outside;
+      audio.update(hudTimer,{sound:outdoors?'deck':'cabin',outside:outdoors?1:.1});
+      crossing.rain(crossingSea.rain);hudTimer=0;
+    }
+    return;
+  }
   const currentZone=findZone();
   journey?.update(wallDt,{zone:currentZone,player,running:started&&!pendingTeleport&&(!overlayOpen||!$('journeyPanel').hidden),paused:overlayOpen||pendingTeleport,hidden:hiddenControls});
   stories?.update(wallDt,{zone:currentZone,player,running:started&&!views.active&&!overlayOpen&&!pendingTeleport&&!hiddenControls&&!journey?.getState().active});
-  if(started && timeRunning && !pendingTeleport&&!overlayOpen)phase=Math.min(1,phase+(views.ending ? .45*wallDt/82 : .91*wallDt/(minutes*60)));
+  if(started && timeRunning && !pendingTeleport&&!overlayOpen)phase=clock.hour!==null?clock.advance(wallDt,minutes):Math.min(1,phase+(views.ending ? .45*wallDt/82 : .91*wallDt/(minutes*60)));
   views.endCard(phase);
   if(started && !views.active && !overlayOpen && !pendingTeleport){
     let strafe=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+stick.x;
@@ -361,6 +392,7 @@ function frame(now){
       camera.position.copy(player);camera.position.y+=1.68;camera.rotation.set(pitch,yaw,0,'YXZ');
     }
     sea.update(elapsed,phase,camera,low);
+    crossingSea.update({dt:overlayOpen?0:Math.min(.3,(now-lastRender)/1000),elapsed,phase,camera,low,clock:clock.hour,weather:clock.weather,arrival:inPort?1:null,focus:null});
     ship.update?.(dt,elapsed,sea.night,camera,low);
     const before=performance.now();renderer.render(scene,camera);lastRender=performance.now();titleNeedsRender=false;
     if(!overlayOpen&&quality==='auto'){
@@ -392,12 +424,46 @@ async function init(){
   foley=onboardAudio(audio);
   views=createViews({camera,clearMovement,closePanel,redraw:()=>{titleNeedsRender=true},
     travel:(id,after)=>moveTo(ship.destinations.find(d=>d.id===id),true,after),
-    returnJourney:()=>journey.open(),resetLight:(run,restart=true)=>{if(run&&restart)phase=.55;timeRunning=run;titleNeedsRender=true;updateLightLabel();save()}});
+    returnJourney:()=>journey.open(),resetLight:(run,restart=true)=>{if(run&&restart){clock.clear();phase=.55;}timeRunning=run;titleNeedsRender=true;updateLightLabel();save()}});
   const travelToRoom=id=>moveTo(ship.destinations.find(d=>d.id===id));
   stories=createStories({travelToRoom,openNotebook:id=>openPanel('stories',id),focusWorld:()=>$('world').focus({preventScroll:true})});stories.setSignposts(ship.signposts);
   journey=createJourney({play:foley.play,look:key=>views.enter(key,true),compose:views.compose,openPanel,closePanel,beginWalk:restore=>begin(restore,true),goToStop:stop=>{const d=ship.destinations.find(d=>d.id===stop.destinationId);if(!d)return;if(followSun&&timeRunning&&minutes===24)phase=Math.max(phase,[.09,.13,.18,.235,.30,.39,.46,.53][JOURNEY_STOPS.indexOf(stop)]);setControlVisibility(false);const dx=stop.anchor.x-d.x,dz=stop.anchor.z-d.z;moveTo({...d,yaw:Math.atan2(-dx,-dz),pitch:Math.atan2(stop.anchor.y+1.1-(d.y+1.68),Math.max(.5,Math.hypot(dx,dz)))});},onStateChange:(state,event)=>{if(event?.type==='reset'&&followSun&&timeRunning){phase=.09;titleNeedsRender=true}for(const s of JOURNEY_STOPS)ship.updateArtifact?.(s.id,state.collectedIds.includes(s.id));ship.setJourneyActive?.(state.active,JOURNEY_STOPS[state.stopIndex]?.id);},watchSunset:()=>{views.enter('wake',false,true);foley.play('bell')},onSpeechChange:active=>{speaking=active;audio.setVolume(volume*(active ? .2 : 1));}});
   if(!ship.floors?.length || !ship.destinations?.length)throw new Error('The walkable deck could not be prepared.');
   const d=defaultDestination();player.set(d.x,d.y,d.z);yaw=d.yaw??0;
+  crossingSea=createCrossingSea(scene);
+  clock=installClock((v,run)=>{
+    if(Number.isFinite(v)){phase=v;timeRunning=run;followSun=false}
+    titleNeedsRender=true;syncSettings();updateLightLabel();save()
+  });
+  crossing=createCrossing({scene,camera,ocean:crossingSea,audio,foley,redraw:()=>titleNeedsRender=true,
+    enter:()=>{
+      if(document.pointerLockElement)document.exitPointerLock();
+      if(overlayOpen)closePanel();
+      views.stop();journey.stopSpeech();foley.cancel();clearMovement();journey.flush();
+      $('hud').inert=$('welcome').inert=$('world').inert=true;
+      audio.setVolume(volume);audio.setMuted(muted);audio.start().catch(()=>{});
+      foley.update(.1,null,phase,true);titleNeedsRender=true;
+    },
+    leave:()=>{
+      $('hud').inert=$('welcome').inert=$('world').inert=false;
+      audio.setMuted(muted);if(!started)audio.suspend();
+      clearMovement();refreshLocation();titleNeedsRender=true;
+    },
+    toPort:()=>{
+      journey.pause();if(!started)begin(true,true);
+      setControlVisibility(false);if(!inPort)beforePort=timeRunning;portExit.hidden=false;inPort=true;clock.clear();phase=.14;timeRunning=false;
+      $('tr-onboard').textContent=L('Return to sea','Torna in mare');
+      moveTo(ship.destinations.find(d=>d.id==='bow'));
+    }});
+  const portExit=document.createElement('button');
+  portExit.hidden=true;portExit.textContent=L('Leave New York Harbor','Lascia il porto di New York');
+  portExit.id='tr-port-exit';$('tr-from-guide').after(portExit);
+  const tourButton=$('tr-onboard'),normalLabel=L('The crossing','La traversata');
+  tourButton.onclick=()=>{
+    if(inPort){inPort=false;portExit.hidden=true;timeRunning=beforePort;titleNeedsRender=true;tourButton.textContent=normalLabel;save()}
+    else crossing.launch()
+  };
+  portExit.onclick=()=>{closePanel();tourButton.click()};
   makeGuide();wireControls();ready=true;
   $('begin').disabled=false;$('begin').textContent='Explore freely';$('continue').hidden=!saved;journey.ready();
   refreshLocation();syncSettings();requestAnimationFrame(frame);

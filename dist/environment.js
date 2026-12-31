@@ -39,6 +39,7 @@ const skyFragment = `
   uniform float uNight;
   uniform float uSunset;
   uniform bool uGentle;
+  uniform float uRain,uBreak,uPort,uCityZ;
   uniform float uSunVisible;
   uniform vec3 uTop;
   uniform vec3 uMid;
@@ -87,6 +88,28 @@ const skyFragment = `
       float moonTone = mix(0.58,0.96,smoothstep(0.25,0.74,maria));
       sky = mix(sky,vec3(0.76,0.85,1.0)*moonTone,moonEdge*uNight);
     }
+    // A drifting ceiling, streaks of virga and shafts in a cloud break.
+    if ((uRain+uBreak)>.002 && d.y>0.) {
+      vec2 flow=d.xz/max(.12,d.y+.135);
+      vec2 wind=vec2(uTime*.016,-uTime*.02);
+      float mass=uGentle?noise21(flow+wind):fbm(flow*1.65+wind);
+      float edge=smoothstep(.31,.78,mass);
+      float low=smoothstep(.0,.15,h);
+      vec3 lead=mix(uMid*.49,uHorizon*.91,edge);
+      float curtain=noise21(d.xz*16.+d.y*vec2(.71,-1.6)+.15*wind);
+      sky=mix(sky,lead,low*.88*uRain);
+      sky=mix(sky,uHorizon*.86,
+        uRain*(1.-smoothstep(.0,.25,h))*smoothstep(.33,.78,curtain)*.74);
+      if (uBreak>.001) {
+        float cover=smoothstep(.36,.64,mass)*low;
+        float silver=4.*cover*(1.-cover);
+        vec3 cloud=mix(uMid*.74,uCloud,edge*.68);
+        sky=mix(sky,cloud,uBreak*.83*cover);
+        float shaft=noise21(normalize(d.xz+vec2(.0001))*49.+wind*.3);
+        float scatter=pow(sunDot,6.)*(.38+shaft)*exp(-h*2.);
+        sky+=uBreak*uSunColor*uSunVisible*(silver*.16+scatter*.37);
+      }
+    }
     if (d.y < 0.0) sky = mix(uHorizon*0.78,uHorizon,smoothstep(-0.08,0.0,d.y));
     gl_FragColor = vec4(max(sky,vec3(0.0)),1.0);
     #include <colorspace_fragment>
@@ -110,6 +133,7 @@ const waterFragment = `
   uniform float uNight;
   uniform float uSunset;
   uniform bool uGentle;
+  uniform float uRain,uBreak,uPort,uCityZ;
   uniform float uSunVisible;
   uniform vec3 uTop;
   uniform vec3 uMid;
@@ -143,6 +167,11 @@ const waterFragment = `
       nx+=(rough-0.5)*0.020*detailFade;
       nz+=(noise21(p*1.6-vec2(uTime*0.3,0.0))-0.5)*0.020*detailFade;
     }
+    if(uRain>.001 && detailFade>.0){
+      vec2 r=p*2.73+vec2(.5,-1.)*uTime;
+      nx+=(noise21(r)-.5)*.094*uRain*detailFade;
+      nz+=(noise21(r.yx)-.5)*.094*uRain*detailFade;
+    }
     vec3 N=normalize(vec3(-nx,1.0,-nz));
     vec3 R=reflect(-V,N);
     float fresnel=0.04+0.96*pow(1.0-max(0.0,dot(V,N)),4.5);
@@ -161,7 +190,33 @@ const waterFragment = `
     if (uNight > 0.001) {
       vec3 moonHalf=normalize(V+uMoonDir);
       float moonSparkle=pow(max(0.0,dot(N,moonHalf)),950.0);
-      water+=vec3(0.32,0.47,0.73)*moonSparkle*uNight;
+      float track=pow(max(dot(normalize(R.xz),normalize(uMoonDir.xz)),0.),103.);
+      float glint=smoothstep(.46,.83,noise21(p*vec2(.34,.69)+uTime*.57));
+      water+=vec3(0.32,0.47,0.73)*(moonSparkle+track*glint*.18*detailFade)*uNight*(1.-uRain*.8);
+    }
+
+    if (uRain>.001) {
+      water=mix(water,water*vec3(.62,.71,.72)+uHorizon*.065,uRain);
+      if (!uGentle && distanceToEye<110.) {
+        vec2 cell=p*2.2;
+        float delay=hash21(floor(cell));
+        float age=fract(delay+uTime*3.8);
+        float radius=length(fract(cell)-.5);
+        float impact=1.-smoothstep(.01,.069,abs(radius-age*.45));
+        water+=uHorizon*(uRain*.37*impact*step(.72,delay)*(1.-age)*(1.-smoothstep(35.,110.,distanceToEye)));
+      }
+    }
+    if (uPort>.0) {
+      // A broken dark reflection under the Battery, pricked with quay lights.
+      float dist=abs(uCityZ-p.y);
+      vec2 jitter=vec2(nx,nz)*distanceToEye;
+      float face=(p.x-124.+jitter.x)*.012;
+      float column=noise21(vec2(face,.3));
+      float pier=(1.-smoothstep(540.,865.,abs(p.x-124.)))*
+        (1.-smoothstep(82.,129.+column*387.,dist+5.*jitter.y));
+      float ripples=noise21(vec2(face*2.,p.y*.45-uTime*.22));
+      water=mix(water,water*vec3(.56,.65,.61),.34+.66*pier);
+      water+=vec3(1.,.56,.18)*smoothstep(.65,.88,ripples)*pier*(.042+.58*uNight);
     }
 
     // A soft broken wake on both quarters, widening away from the stern.
@@ -237,6 +292,7 @@ const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t);};
 
 export function createEnvironment(scene,renderer) {
   const uniforms={
+    uRain:{value:0},uBreak:{value:0},uPort:{value:0},uCityZ:{value:-2000},
     uGentle:{value:false},uTime:{value:0},uNight:{value:0},uSunset:{value:0},uSunVisible:{value:1},
     uTop:{value:new THREE.Color()},uMid:{value:new THREE.Color()},uHorizon:{value:new THREE.Color()},
     uCloud:{value:new THREE.Color()},uSunColor:{value:new THREE.Color()},
