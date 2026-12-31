@@ -26,6 +26,7 @@ let started = false, overlayOpen = false, ready = false, elapsed = 0, last = per
 let saveTimer = 0, toastTimer = 0, hudTimer = 0, frameCounter = 0;
 let lastZone = null, hiddenControls = false, pendingTeleport = false;
 let lastSound = 'deck', lastRender = 0;
+let drawFence=null,nextIdleFrame=0,audioRequest=0;
 let titleNeedsRender = true;
 let autoScale=1,renderAverage=0,renderSamples=0,lastQualityChange=0,speaking=false;
 let phase = .09, minutes = 24, timeRunning = true, volume = .55, muted = false, walkSpeed = 2.6, quality = 'auto';
@@ -137,9 +138,45 @@ function audioStatus(){
   $('audioStatus').textContent=audio.status==='unavailable'?'Sound could not load. Try turning Quiet mode on and off to retry.':audio.status==='partial'?'Some ambience could not load. Available sounds will continue.':'Ocean wash outside; soft turbine and ventilation sounds within.';
 }
 
+// A slow first frame can delay both audio downloads. Retry once while the
+// player is still aboard, without overriding a mute or a return to the title.
+async function startAmbience(){
+  const request=++audioRequest;
+  try{
+    await audio.start();
+    if(request===audioRequest&&audio.context&&audio.status==='unavailable'&&!audio.muted&&
+       !document.hidden&&(started||crossing?.active))await audio.start();
+  }catch{audio.status='unavailable'}
+  if(request===audioRequest)audioStatus();
+}
+
+// With CPU rendering the browser may queue several expensive frames ahead
+// of the next tap. Poll a single outstanding draw without blocking input.
+function canDraw(now,urgent){
+  if(!software)return true;
+  if(drawFence){
+    const gl=renderer.getContext();
+    if(gl.clientWaitSync(drawFence,0,0)===gl.TIMEOUT_EXPIRED)return false;
+    gl.deleteSync(drawFence);drawFence=null;
+    nextIdleFrame=now+Math.min(800,Math.max(0,now-lastRender-180));
+  }
+  return urgent||now>=nextIdleFrame;
+}
+function drawScene(){
+  renderer.render(scene,camera);
+  lastRender=performance.now();titleNeedsRender=false;
+  if(software){
+    const gl=renderer.getContext();
+    if(gl.fenceSync&&gl.clientWaitSync&&gl.deleteSync){
+      drawFence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
+      gl.flush();
+    }
+  }
+}
+
 function choosePixelRatio() {
   const dpr=window.devicePixelRatio||1;
-  renderer.setPixelRatio(software&&quality!=='high'?Math.min(.8,680/Math.max(1,innerWidth)):quality==='low'?Math.min(dpr,.8):quality==='high'?Math.min(dpr,1.65):Math.min(dpr,1.15*autoScale));
+  renderer.setPixelRatio(software&&quality!=='high'?Math.min(.8,(quality==='low'?460:640)/Math.max(1,innerWidth,innerHeight)):quality==='low'?Math.min(dpr,.8):quality==='high'?Math.min(dpr,1.65):Math.min(dpr,1.15*autoScale));
   renderer.setSize(innerWidth,innerHeight,false);
   titleNeedsRender=true;
 }
@@ -224,7 +261,7 @@ function goHome(){
   save();journey.pause();journey.flush();stories.clearCard();
   started=false;inPort=false;titleNeedsRender=true;
   $('hud').hidden=true;$('welcome').hidden=false;
-  audio.suspend?.();setControlVisibility(false);showChoices();
+  audioRequest++;audio.suspend?.();setControlVisibility(false);showChoices();
 }
 
 function begin(next='walk',restore=true){
@@ -255,7 +292,7 @@ function begin(next='walk',restore=true){
   setControlVisibility(false);clearMovement();refreshLocation();syncSettings();updateLightLabel();
   $('world').focus({preventScroll:true});
   audio.setVolume(volume);audio.setMuted(muted);
-  audio.start().then(audioStatus).catch(audioStatus);
+  startAmbience();
   $('toast').classList.remove('visible');$('atRest').hidden=true;
   titleNeedsRender=true;save();
 }
@@ -395,12 +432,12 @@ function frame(now){
     crossing.step(wallDt);
     const low=quality==='low'||quality==='auto'&&(software||autoScale<.75);
     const interval=1000/(software?3:low?20:30);
-    if(titleNeedsRender||(crossing.moving&&now-lastRender>=interval)){
+    if((titleNeedsRender||(crossing.moving&&now-lastRender>=interval))&&canDraw(now,titleNeedsRender)){
       const opts=crossing.before(elapsed);
       sea.update(elapsed,opts.phase,camera,low);
       crossingSea.update({dt:titleNeedsRender&&!crossing.moving?0:Math.min(.3,(now-lastRender)/1000),elapsed,camera,low,...opts});
       crossing.aim();ship.update?.(dt,elapsed,sea.night,camera,low);
-      renderer.render(scene,camera);lastRender=performance.now();titleNeedsRender=false;
+      drawScene();
     }
     hudTimer+=wallDt;
     if(hudTimer>.22){
@@ -434,14 +471,14 @@ function frame(now){
   // frames. Camera motion still requests the next available frame.
   const cpuMotion=keys.size||look||stick.x||stick.y||velocity.lengthSq()>.001;
   const renderInterval=1000/(quality==='high'?40:software?(cpuMotion?10:3):low?24:30);
-  if((!overlayOpen&&now-lastRender>=renderInterval)||titleNeedsRender){
+  if(((!overlayOpen&&now-lastRender>=renderInterval)||titleNeedsRender)&&canDraw(now,titleNeedsRender||cpuMotion)){
     if(!views.draw()){
       camera.position.copy(player);camera.position.y+=1.68;camera.rotation.set(pitch,yaw,0,'YXZ');
     }
     sea.update(elapsed,phase,camera,low);
     crossingSea.update({dt:overlayOpen?0:Math.min(.3,(now-lastRender)/1000),elapsed,phase,camera,low,clock:clock.hour,weather:clock.weather,arrival:inPort?1:null,focus:null});
     ship.update?.(dt,elapsed,sea.night,camera,low);
-    const before=performance.now();renderer.render(scene,camera);lastRender=performance.now();titleNeedsRender=false;
+    const before=performance.now();drawScene();
     if(!overlayOpen&&quality==='auto'){
       const cost=Math.max(lastRender-before,wallDt*1000);renderAverage=renderSamples?renderAverage*.94+cost*.06:cost;renderSamples++;
       if(renderSamples>18&&renderAverage>54&&now-lastQualityChange>3800&&autoScale>.55){autoScale=Math.max(.55,autoScale*.83);lastQualityChange=now;renderAverage=0;renderSamples=0;choosePixelRatio();}
@@ -494,7 +531,7 @@ async function init(){
       if(overlayOpen)closePanel();
       views.stop();journey.stopSpeech();foley.cancel();clearMovement();journey.flush();
       $('hud').inert=$('welcome').inert=$('world').inert=true;
-      audio.setVolume(volume);audio.setMuted(muted);audio.start().catch(()=>{});
+      audio.setVolume(volume);audio.setMuted(muted);startAmbience();
       foley.update(.1,null,phase,true);titleNeedsRender=true;
     },
     leave:()=>{
