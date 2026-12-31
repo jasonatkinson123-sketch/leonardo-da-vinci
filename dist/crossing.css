@@ -9,7 +9,7 @@
 #welcome .voyage-invitation{font-size:.9rem;margin:18px 0 6px}
 #welcome .welcome-progress{margin:4px 0}
 #tr-onboard{position:absolute;right:26px;bottom:89px;min-height:48px;background:#103a43f2;color:#fff0cd;border-color:#efd7a2ab}
-#tr-from-guide,#tr-album-link,#tr-port-exit{display:block;width:100%;min-height:52px;margin:8px 0 15px;background:#154752;border-color:#d7b573;color:#fff3da}
+#tr-album-link,#tr-port-exit{display:block;width:100%;min-height:52px;margin:8px 0 15px;background:#154752;border-color:#d7b573;color:#fff3da}
 body:is(.clean,.journey-active,.fact-reading) #tr-onboard{display:none}
 #oceanClock{margin:1em 0;border-block:1px solid #d7b57388;padding:12px 0 18px}
 #oceanClock label{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-block:10px}
@@ -111,7 +111,7 @@ body:is(.clean,.journey-active,.fact-reading) #tr-onboard{display:none}
 @media(max-height:610px),(max-width:450px){
  #tr-top button{font-size:15px;padding:6px 9px}
  #tr-top #tr-size{min-width:46px}
- #tr-top #tr-close{display:none}
+ #tr-top #tr-close{border-color:#f1d9aa}
  #tr-body{padding:11px}
  #tr-count{font-size:.73em}
  .tr-heading{padding:10px 11px}
@@ -136,3 +136,89 @@ body:is(.clean,.journey-active,.fact-reading) #tr-onboard{display:none}
  .tr-print .tr-photo{max-height:68mm;object-fit:cover}
  .tr-print .tr-entry{break-inside:avoid}
 }
+/* Embarkation. The two choices lead to separate experiences. */
+.mode-list{display:grid;width:min(100%,398px);margin:24px auto 0;gap:12px}
+#welcome .mode-card{
+ display:flex;align-items:center;text-align:left;gap:18px;
+ width:100%;max-width:none;min-height:86px;margin:0;padding:15px 22px;
+ background:#0b2a3cf5;color:#fff4dc;border:1px solid #e7c68d;border-radius:7px;
+ box-shadow:0 5px 16px #03182738;text-decoration:none;letter-spacing:normal;
+}
+#welcome .mode-card span{display:block;margin:0;flex:1;min-width:0}
+#welcome .mode-card svg{flex:none;width:35px;height:35px;stroke:currentColor;fill:none;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+#welcome .mode-card strong{display:block;font:650 1.15rem/1.22 system-ui;letter-spacing:-.015em}
+#welcome .mode-card small{display:block;font:450 .88rem/1.38 system-ui;margin-top:.2em}
+#welcome .mode-card::after{content:"";display:block;width:9px;height:9px;transform:rotate(45deg);border:solid currentColor;border-width:2px 2px 0 0;flex:none}
+#welcome .mode-card:is(:hover,:focus-visible){background:#1e4b5f}
+#welcome #begin,#welcome #tr-open{background:#f7ddaa;color:#0c2d3b;border-color:#ffedc5}
+#welcome :is(#begin,#tr-open):is(:hover,:focus-visible){background:#ffefc6}
+#welcome.choosing-activity :is(.line-mark,.eyebrow,#title,.welcome-copy){display:none}
+#activityChoice{margin:0 auto}
+#activityTitle{font-size:clamp(1.7rem,3vw,2.35rem);margin:5px auto 12px;color:#ffeac2;text-shadow:0 1px 6px #072035}
+#backHome,#welcome #tr-album-link{min-height:48px;margin:0;background:#0c2a3cea;color:#ffedca;border-color:#e6cf9f88;padding:10px 12px}
+#backHome{justify-self:start;font-size:.95rem}
+#backHome:hover,#welcome #tr-album-link:hover{background:#245163}
+#activityChoice #welcome-help{margin:0}
+#guideOptions{display:flex;flex-wrap:wrap;gap:9px;margin:10px 0 16px}
+#guideOptions button{min-height:52px;flex:1 1 170px;font-size:.95rem;border-color:#d7bc8ac9}
+#panelHome{align-self:center;margin:0 10px 0 auto;padding:9px 12px;min-height:48px}
+#goHome{background:#0d3144ed;border-color:#f1d9aa;color:#fff1cd}
+#goHome span{display:block}
+#goHome:hover{background:#265166}
+body:not(.journey-active) #crosshair{display:none}
+@media(max-width:1000px){
+ #goHome{padding:9px 11px}
+ #goHome svg{display:none}
+ #place{max-width:calc(100vw - 215px)}
+ .journey-active #place{max-width:calc(100vw - 260px)}
+}
+@media(max-width:900px),(max-height:700px){
+ .mode-list{gap:10px;margin-top:14px}
+ #welcome .mode-card{gap:13px;min-height:76px;padding:12px 16px}
+ #welcome .mode-card strong{font-size:1.08rem}
+ #welcome .mode-card small{font-size:.86rem}
+ #welcome .mode-card svg{width:29px;height:29px}
+}
+@media(max-width:420px){
+ #welcome .mode-card{gap:11px;padding:12px 14px}
+ #welcome .mode-card::after{display:none}
+ #welcome .mode-card small{font-size:.84rem}
+ #goHome{padding-inline:8px}
+ #place{max-width:calc(100vw - 197px)}
+ .journey-active #place{max-width:calc(100vw - 239px)}
+}
+@media(max-width:365px){
+ #welcome .mode-card svg{display:none}
+ #panel.journey-open #panelTitle{font-size:1.35rem}
+ #panelHome{font-size:.89rem;margin-right:6px;padding-inline:8px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #welcome .mode-card{min-height:60px;padding:8px 14px}
+ #welcome .mode-card small{font-size:.82rem}
+ #title{font-size:clamp(32px,6.4vw,49px)}
+ #activityTitle{font-size:1.5rem;margin:0}
+ #activityChoice{gap:7px}
+ #backHome,#welcome #tr-album-link{min-height:44px;padding:7px 12px}
+}
+@media(max-height:375px) and (orientation:landscape){
+ #welcome .welcome-copy,#activityTitle{display:none}
+ #welcome .mode-card svg{display:none}
+}
+
+@media(max-width:380px){
+ #tr-top button{padding-inline:6px;font-size:14px}
+ #tr-top,#tr-right{gap:4px}
+}
+@media(max-width:1000px) and (min-height:550px) and (orientation:portrait){
+ body:not(.journey-active) #hud header{flex-direction:column-reverse;align-items:stretch;gap:8px}
+ body:not(.journey-active) #hud #place{max-width:100%;align-self:flex-start}
+ body:not(.journey-active) #hud nav button{padding:9px 7px;flex:auto;font-size:.83rem}
+ body:not(.journey-active) #hud nav button span{display:block}
+ body:not(.journey-active) #hud nav svg{display:none}
+}
+
+#walkCue,#lookHint{background:#102c38bf;border-radius:5px;padding:6px 9px;font-size:.82rem;line-height:1.3;color:#fff7e6;opacity:1;text-align:center}
+#walkCue{position:absolute;bottom:calc(100% + 9px);width:max-content;max-width:min(148px,40vw);pointer-events:none;left:0}
+#lookHint{max-width:40vw}
+body:is(.clean,.journey-active,.fact-reading) #walkCue{display:none}
+@media(max-height:390px){#walkCue{bottom:100%}}

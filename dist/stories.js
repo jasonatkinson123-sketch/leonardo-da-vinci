@@ -9,8 +9,8 @@ const el=(tag,className,text)=>{const n=document.createElement(tag);if(className
 export function createStories({openNotebook,focusWorld,travelToRoom}) {
   let stored={};try{stored=JSON.parse(localStorage.getItem(STORAGE))||{};}catch{}
   const card=$('factCard');const touching=new Set();let hovered=false,focused=false,currentZone=null,signposts=[],progressTimer=0,filter='nearby',query='';
-  const persist=()=>{try{localStorage.setItem(STORAGE,JSON.stringify({version:1,seen:[...engine.seen],enabled:engine.enabled,extraTime:engine.extraTime}));}catch{}};
-  const engine=new DiscoveryEngine(FACTS,{seen:Array.isArray(stored.seen)?stored.seen:[],enabled:stored.enabled!==false,extraTime:stored.extraTime!==false,
+  const persist=()=>{try{localStorage.setItem(STORAGE,JSON.stringify({version:2,seen:[...engine.seen],enabled:engine.enabled,extraTime:engine.extraTime}));}catch{}};
+  const engine=new DiscoveryEngine(FACTS,{seen:Array.isArray(stored.seen)?stored.seen:[],enabled:stored.version===2&&stored.enabled===true,extraTime:stored.extraTime!==false,
     onShow(fact){
       $('factCategory').textContent=fact.category||'Life aboard';
       $('factTitle').textContent=fact.title;$('factBody').textContent=fact.body;
@@ -42,7 +42,7 @@ export function createStories({openNotebook,focusWorld,travelToRoom}) {
   $('factMore').addEventListener('click',()=>{if(engine.active)openNotebook(engine.active.fact.id);});
   $('factsEnabled').addEventListener('change',e=>{engine.setEnabled(e.target.checked);persist();});
   $('factReadingTime').addEventListener('change',e=>{engine.extraTime=e.target.value==='extra';persist();});
-  $('factsAgain').addEventListener('click',()=>{engine.reset();persist();updateCount();$('factResetStatus').textContent='The cards will appear again as you explore.';});
+  $('factsAgain').addEventListener('click',()=>{engine.reset();persist();updateCount();$('factResetStatus').textContent=engine.enabled?'The cards will appear again as you explore.':(italian?'Attiva le schede per vederle durante la passeggiata.':'Turn on facts to see cards while walking.');});
   $('storySearch').addEventListener('input',e=>{query=e.target.value;renderNotebook();});
   for(const b of document.querySelectorAll('[data-story-filter]'))b.addEventListener('click',()=>{filter=b.dataset.storyFilter;renderNotebook();});
   function syncSettings(){
@@ -103,7 +103,7 @@ export function createStories({openNotebook,focusWorld,travelToRoom}) {
       for(const menu of MENUS.filter(m=>!q||JSON.stringify(m).toLocaleLowerCase().includes(q)))result.append(menuArticle(menu));
     }else{
       const nearby=engine.eligible(currentZone?.id).filter(f=>!f.zones.includes('*'));
-      $('storyIntro').textContent=filter==='nearby'?`Stories for ${currentZone?.name||'your next stop'}. More will appear as you wander.`:filter==='found'?'The stories you have encountered, kept here to read at your own pace.':'Browse the ship’s history, rooms, engineering, and life aboard.';
+      $('storyIntro').textContent=filter==='nearby'?(italian?'Storie a bordo · ':'Stories aboard · ')+(currentZone?.name||'Leonardo da Vinci'):filter==='found'?'The stories you have encountered, kept here to read at your own pace.':'Browse the ship’s history, rooms, engineering, and life aboard.';
       const facts=(filter==='nearby'?nearby:filter==='found'?FACTS.filter(f=>engine.seen.has(f.id)):FACTS).filter(f=>!q||[f.title,f.body,f.category,f.context].join(' ').toLocaleLowerCase().includes(q));
       for(const fact of facts)result.append(factArticle(fact));
     }
@@ -120,7 +120,12 @@ export function createStories({openNotebook,focusWorld,travelToRoom}) {
     if(progressTimer>.15&&engine.active){progressTimer=0;const a=engine.active;$('factProgress').style.transform=`scaleX(${a.phase==='reading'?Math.max(0,a.remaining/a.total):0})`;$('factProgress').classList.toggle('held',engine.pinned||engine.readingPause);}
   }
   updateCount();syncSettings();
-  return {update,syncSettings,setSignposts:posts=>{signposts=posts||[];},open(focusId=null){filter=focusId?'all':'nearby';query='';$('storySearch').value='';renderNotebook(focusId);},engine};
+  function clearCard(){
+    const enabled=engine.enabled;
+    engine.setEnabled(false);
+    if(enabled)engine.setEnabled(true);
+  }
+  return {update,syncSettings,clearCard,setSignposts:posts=>{signposts=posts||[];},open(focusId=null){filter=focusId?'all':'nearby';query='';$('storySearch').value='';renderNotebook(focusId);},engine};
 }
 
 export {FACTS,FACT_SOURCES,MENUS};

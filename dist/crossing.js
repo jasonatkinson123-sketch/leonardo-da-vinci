@@ -75,7 +75,7 @@ export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPor
   }
   function titlebar(isMenu=false){
     $('tr-close').hidden=isMenu;
-    back.textContent=isMenu?L('Leave the crossing','Esci dalla traversata'):L('All stops','Tappe');
+    back.textContent=isMenu?L('Main menu','Menu principale'):L('All stops','Tappe');
     back.onclick=isMenu?exit:menu;
     skip.textContent=L('Skip','Salta');
     skip.onclick=()=>advance(false);
@@ -397,13 +397,10 @@ export function createCrossing({scene,camera,ocean,audio,foley,enter,leave,toPor
   }
   $('tr-quiet').onclick=()=>{mute(!audio.muted);audio.resume?.()};
   $('tr-size').onclick=()=>{s.large=!s.large;sizeButton();save()};
-  $('tr-close').textContent=L('Exit','Esci');$('tr-close').onclick=exit;
+  $('tr-close').textContent='Menu';$('tr-close').title=L('Main menu','Menu principale');$('tr-close').onclick=exit;
   $('tr-open').onclick=()=>launch();$('tr-open').disabled=false;
-  $('tr-from-guide').textContent=L('La Traversata  ·  All 20 stops','La Traversata  ·  Tutte le 20 tappe');
-  $('tr-from-guide').onclick=()=>launch();
   $('tr-album-link').onclick=()=>launch('archive');
   $('tr-album-link').textContent=L('Open the historical photo album','Apri l’album delle foto d’epoca');
-  $('tr-onboard').textContent=L('The crossing','La traversata');
   shell.setAttribute('aria-label','La Traversata');
   function keydown(event){
     if(!active)return;

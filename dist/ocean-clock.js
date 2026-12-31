@@ -12,12 +12,25 @@ export function clockText(h){
   return [Math.floor(mins/60),mins%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
 export function installClock(refresh){
-  const key='leo-clock-v2',L=(en,it)=>italian?it:en,$=id=>document.getElementById(id);
-  let saved={};
-  try{saved=JSON.parse(localStorage.getItem(key))||{}}catch{}
-  let weather=['clear','rain','clearing','auto'].includes(saved.weather)?saved.weather:'auto';
-  let hour=Number.isFinite(saved.hour)&&saved.hour>=0&&saved.hour<24?saved.hour:null;
-  function save(){try{localStorage.setItem(key,JSON.stringify({weather,hour}));}catch{}}
+  const L=(en,it)=>italian?it:en,$=id=>document.getElementById(id);
+  const keys={walk:'leo-clock-v2',quiz:'leo-quiz-clock-v1'};
+  // The harbor is temporary. It must never clear the stroll's time or sky.
+  let mode='walk',weather='auto',hour=null;
+  const memory={};
+  function selectMode(next){
+    mode=next;
+    let saved=memory[mode];
+    if(!saved&&keys[mode])try{saved=JSON.parse(localStorage.getItem(keys[mode]))}catch{}
+    weather=['clear','rain','clearing','auto'].includes(saved?.weather)?saved.weather:'auto';
+    hour=Number.isFinite(saved?.hour)&&saved.hour>=0&&saved.hour<24?saved.hour:null;
+    sel.value=weather;
+    update();
+  }
+  function save(){
+    if(!keys[mode])return;
+    memory[mode]={weather,hour};
+    try{localStorage.setItem(keys[mode],JSON.stringify(memory[mode]));}catch{}
+  }
   const root=$('oceanClock'), output=document.createElement('output');
   const make=(tag,label)=>{const c=document.createElement(tag);c.textContent=label;root.append(c);return c};
   let title=make('label',L('Time on board','Ora di bordo'));title.htmlFor='clockHour';title.append(output);
@@ -49,8 +62,8 @@ export function installClock(refresh){
   $('timeSlider').addEventListener('input',clear);
   for(const b of document.querySelectorAll('[data-phase]'))b.addEventListener('click',clear);
   $('timeRunning').addEventListener('change',update);
-  update();
-  return {get hour(){return hour},get weather(){return weather},update,clear,save,
+  selectMode('walk');
+  return {selectMode,get hour(){return hour},get weather(){return weather},update,clear,save,
     advance(seconds,minutes){hour=(hour+seconds*24/(60*minutes))%24;return phaseAt(hour)}};
 }
 

@@ -18,7 +18,7 @@ const icons={
 };
 function keepsake(stop,large=false){const e=element('div','keepsake-icon'+(large?' large':''));e.setAttribute('aria-hidden','true');e.innerHTML='<svg viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+(icons[stop.artifactType]||icons.postcard)+'</svg>';return e;}
 
-export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateChange,watchSunset,play,look,compose,onSpeechChange=()=>{}}){
+export function createJourney({openPanel,closePanel,beginWalk,resumeWalk,goToStop,onStateChange,watchSunset,play,look,compose,onSpeechChange=()=>{}}){
   const engine=new JourneyEngine();let state=engine.getState(),near=false,view='visit',lastHud='',visible=false,speaking=false,larger=false,focusKey='',resetPending=false,speechToken=0;
   try{larger=localStorage.getItem('leonardo-large-reading')==='true';}catch{}
   const activities=createActivities({italian,play,look,onChange:stopSpeech});
@@ -114,10 +114,11 @@ export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateCh
   }
   function updateWelcome(){
     const saved=engine.storageStatus==='ready';
-    $('startJourney').textContent=state.completed?'Open my voyage album':state.started?'Continue my voyage':'Begin the little voyage';
+    $('quizTitle').textContent=state.completed?(italian?'Il mio album di ricordi':'My keepsake album'):state.started?(italian?'Riprendi il quiz':'Continue the quiz'):(italian?'Il quiz dei ricordi':'Keepsake quiz');
+    $('quizHint').textContent=state.completed?(italian?'Sfoglia l’album o ricomincia':'View your album or play again'):(italian?'Otto tappe · 20 minuti':'Eight stops · 20 minutes');
     $('journeyWelcomeStatus').textContent=state.completed?'Your eight keepsakes are waiting in your album.':state.started?`${saved?'Your place is saved':'Current visit'} · Visit ${state.stopIndex+1} of ${JOURNEY_STOPS.length}`:'';
     $('welcome-help').textContent=saved?'Take your time. Your place is saved.':'Take your time. Keep this page open to continue your voyage.';
-    $('journeyPause').textContent=saved?'Save & explore freely':'Pause & explore freely';
+    $('journeyPause').textContent=italian?'Sospendi il quiz e passeggia':'Pause quiz and walk freely';
     $('journeyPause').parentElement.querySelector('p').textContent=saved?'Your place is saved. Come back whenever you like.':'Saving is unavailable in this browser. Progress stays while this page is open.';
   }
   function hud(){
@@ -136,7 +137,7 @@ export function createJourney({openPanel,closePanel,beginWalk,goToStop,onStateCh
   }render();});
   $('journeyHudAction').addEventListener('click',()=>{if(state.stage==='collect'&&near)collect();else if(state.stage==='visit'||state.stage==='collect')travel();else open();});
   $('journeyAlbumButton').addEventListener('click',()=>open('album'));
-  $('journeyPause').addEventListener('click',()=>{engine.pause();closePanel();});
+  $('journeyPause').addEventListener('click',()=>{engine.pause();closePanel();resumeWalk();});
   $('journeyReadAloud').hidden=!('speechSynthesis'in window&&'SpeechSynthesisUtterance'in window);$('journeyReadAloud').addEventListener('click',speak);
   $('journeyLargeText').addEventListener('click',()=>{larger=!larger;try{localStorage.setItem('leonardo-large-reading',String(larger));}catch{}render();});
   $('startJourney').addEventListener('click',()=>{beginWalk(state.started);if(!state.completed)state.started?engine.resume():engine.start();open();});
