@@ -387,7 +387,8 @@ export function shipDetails({touch,m,I,box,cyl,rod,texture,root,light,vase,decks
     deskLamp(deskX+s*.601,y+.76,z-2.76);
     if(n!==353)paper(ticket,deskX,y+.766,z-2.642,.368,.151,.06);
     // A walnut valise, with leather straps and brass catches, on selected beds.
-    if(n%3===2||n===353){
+    if(n===353)return;
+    if(n%3===2){
       const h=y+.849,cz=z+.608;
       I('rounded',m.leather,x,h+.134,cz,.926,.278,.587);
       for(const dx of [-.293,.293]) {

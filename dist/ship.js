@@ -1,9 +1,10 @@
-import {fitObjects} from './ship-objects.js';
+import {installFittings} from './fittings.js';
+import {fitObjects} from './ship-objects.js?v=deck1';
 import * as THREE from './vendor/three.module.js';
-import {furnish353} from './ship-353.js';
+import {furnish353} from './ship-353.js?v=deck1';
 import {cabinLight} from './ship-light.js?v=touch1';
 import {fitOut} from './ship-batches.js?v=touch1';
-import {shipDetails} from './ship-details.js?v=touch1';
+import {shipDetails} from './ship-details.js?v=deck1';
 import {createShipMaterials,createDetailGeometries} from './materials.js?v=touch1';
 
 /* Passenger-deck arrangement revised from the October 1959 Italian Line brochure.
@@ -46,14 +47,15 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   function oriented(kind,mat,at,to,sx,sy,sz){const direction=new THREE.Vector3(to[0]-at[0],to[1]-at[1],to[2]-at[2]);tmp.position.set(...at);tmp.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());tmp.scale.set(sx,sy,sz);tmp.updateMatrix();const k=kind+':'+mat.uuid;let batch=batches.get(k);if(!batch){batch={geo:geometries[kind],mat,matrices:[]};batches.set(k,batch);}batch.matrices.push(tmp.matrix.clone());}
   const lightWashMap=texture(128,128,(q,w,h)=>{const g=q.createRadialGradient?.(w/2,h/2,2,w/2,h/2,w/2);if(g?.addColorStop){g.addColorStop(0,'rgba(255,213,142,.6)');g.addColorStop(.36,'rgba(255,203,123,.22)');g.addColorStop(1,'rgba(255,193,110,0)');q.fillStyle=g;}else q.fillStyle='rgba(255,213,142,.2)';q.fillRect(0,0,w,h);});
   const lightWash=new THREE.MeshBasicMaterial({map:lightWashMap,transparent:true,opacity:.06,depthWrite:false,side:THREE.DoubleSide,toneMapped:false});
+  const fittings=installFittings({root,box,cyl,instance,m:mats,texture,touch,colliders,geometries,lightWashMap});
   function lamp(x,y,z,type='ceiling'){
     light.pool(x,y,z,type==='ceiling'?3.35:1.8,type==='ceiling'?3.35:1.8,.89,true);if(type==='ceiling'){
       cyl(mats.brass,x,y+3.12,z,.15,.055);cyl(mats.brass,x,y+2.98,z,.023,.3);cyl(mats.glow,x,y+2.82,z,.32,.13);cyl(mats.brass,x,y+2.9,z,.37,.035);cyl(mats.brass,x,y+2.74,z,.30,.024);
       instance('glowPlane',lightWash,x,y+.041,z,2.8,2.8,1,-Math.PI/2);
     }else{
       cyl(mats.brass,x,y+.79,z,.02,1.58);cyl(mats.rosewood,x,y+.045,z,.26,.08);cyl(mats.brass,x,y+.09,z,.2,.025);
-      instance('shade',mats.linen,x,y+1.5,z,.27,.37,.27);cyl(mats.glow,x,y+1.49,z,.11,.22);cyl(mats.brass,x,y+1.31,z,.27,.025);cyl(mats.brass,x,y+1.69,z,.17,.025);
-      instance('glowPlane',lightWash,x,y+.041,z,1.6,1.6,1,-Math.PI/2);
+      fittings.lamp(x,y,z);
+      cyl(mats.brass,x,y+1.31,z,.27,.025);cyl(mats.brass,x,y+1.69,z,.17,.025);
     }
   }
   function sofa(x,y,z,mat=mats.aqua,rot=0){touch.seat(x,y,z,rot,'sofa');const c=Math.cos(rot),s=Math.sin(rot),part=(kind,px,py,pz,w,h,d,ma)=>{instance(kind,ma,x+px*c+pz*s,y+py,z-px*s+pz*c,w,h,d,0,rot,0);};
@@ -131,14 +133,14 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
     if(labelText)label(labelText,(x1+x2)/2,y1+2.45,z1-.16,w,.33,Math.PI);
   }
   function stairCore(c){
-    for(let i=0;i<c.levels.length;i++){const level=c.levels[i],y=decks[level];landing(c.x-.16,c.x+7.36,c.z-3.1,c.z+.02,y);waypoint(c.id+'-'+level,c.x+3.6,y,c.z-1.5);label(c.title,0,y+2.65,c.z-3.2,3.8,.38,Math.PI);if(i===c.levels.length-1)continue;const next=decks[c.levels[i+1]],mid=(y+next)/2;
+    for(let i=0;i<c.levels.length;i++){const level=c.levels[i],y=decks[level];landing(c.x-.16,c.x+7.36,c.z-3.1,c.z+.02,y);waypoint(c.id+'-'+level,c.x+3.6,y,c.z-1.5);label(c.title,0,y+2.65,c.z-3.2,3.8,.38,Math.PI);for(const x of [-5.4,5.4])fittings.landing(c,x,y,i);
+      if(i===c.levels.length-1)continue;const next=decks[c.levels[i+1]],mid=(y+next)/2;
       flight(c.id+'-'+level+'-a',c.x,c.x+3.1,c.z,c.z+8,y,mid,null);
       landing(c.x,c.x+7.2,c.z+8,c.z+10.6,mid);
       flight(c.id+'-'+level+'-b',c.x+4.1,c.x+7.2,c.z,c.z+8,next,mid,null);
-      // Half-landing rear rail, gold balustrades and closed lift doors at the core side.
+      // Half-landing rear rail, gold balustrades beside the lifts.
       rod(mats.brass,[c.x,mid+1.03,c.z+10.5],[c.x+7.2,mid+1.03,c.z+10.5],.035);
       box(mats.brass,c.x+3.6,mid+.5,c.z+10.5,7.2,1,.04,true);
-      for(const xx of[-5.4,5.4]){box(mats.rosewood,xx,y+1.55,c.z+9,2,3.1,.2,true);box(mats.brass,xx,y+1.35,c.z+8.87,1.4,2.55,.035);box(mats.dark,xx,y+1.35,c.z+8.84,.025,2.5,.02);label('ASCENSORE',xx,y+2.87,c.z+8.79,1.7,.26);}
     }
   }
   function partitionX(y,x,z1,z2,doorZ=null,mat=mats.rosewood){const h=3.3;if(doorZ===null){box(mat,x,y+h/2,(z1+z2)/2,.16,h,z2-z1,true);return;}if(doorZ-1>z1)box(mat,x,y+h/2,(z1+doorZ-1)/2,.16,h,doorZ-1-z1,true);if(doorZ+1<z2)box(mat,x,y+h/2,(z2+doorZ+1)/2,.16,h,z2-doorZ-1,true);box(mat,x,y+3.0,doorZ,.16,.6,2);}
@@ -182,7 +184,7 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
     box(mats.pooltile,0,y+.1,z,width+.6,.2,length+.6,true);box(mats.pool,0,y+.225,z,width,.035,length);
     for(const x of[-width/2-.35,width/2+.35])box(mats.linen,x,y+.24,z,.32,.18,length+.95);
     for(const zz of[z-length/2-.35,z+length/2+.35])box(mats.linen,0,y+.24,zz,width+1.0,.18,.32);
-    touch.add('pond',0,y+.216,z,width,.19,length);
+    touch.add('swim',0,y+.216,z,width,.19,length,{room:id});
     details.basin(y,z,width,length);
     const viewingZ=z-length/2-2.3;destination(id,name,deckName,0,y,viewingZ,Math.PI,'Open water, deck chairs, and an uninterrupted ocean horizon.');waypoint(id+'-aft',0,y,z+length/2+1.4);
   }
@@ -508,7 +510,8 @@ export function buildShip(scene, {menuBoards={},journeyStops=[]}={}) {
   function update(dt,elapsed,night=0,camera,low=false){
     cull(camera,low);
     updateKeepsakes(dt);
-    cabin353.update(camera);
+    cabin353.update(camera,dt);
+    fittings.update(camera,dt);
     light.update(elapsed,night,keyLight?Math.min(1,keyLight.intensity*.68):1-night);
     lightWash.opacity=.035+night*.075;
     for(const it of lamps)it.light.intensity=2.1+night*2.8;

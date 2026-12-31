@@ -4,10 +4,12 @@ import {mountDiversion} from './diversions.js?v=touch1';
 import {serveTable} from './table-service.js';
 import {playThing,node,button} from './playthings.js';
 import {playTennis} from './tennis.js';
-import {insideCabin} from './cabin.js?v=touch1';
+import {insideCabin} from './cabin.js?v=deck1';
 
 const $=id=>document.getElementById(id),L=(en,it)=>italian?it:en;
 const names={
+  lift:['Ride the lift','Prendi l’ascensore'],swim:['Jump in','Tuffati'],light:['Switch the lamp','Accendi o spegni la lampada'],
+  poolTrip:['Swim in the pool','Un tuffo in piscina'],
   window:['Look out to sea','Guarda il mare'],seat:['Sit down','Siediti'],deckchair:['Recline','Mettiti sulla sdraio'],bed:['Sit on the bed','Siediti sul letto'],
   menu:['Pick up the menu','Prendi il menù'],flowers:['Arrange the flowers','Sistema i fiori'],
   pond:['Race the ducks','Gara di paperelle'],ticket:['Stamp a ticket','Timbra un biglietto'],
@@ -23,9 +25,9 @@ const names={
   index:['Touch & play','Tocca e gioca'],games:['Games to play','Giochi di bordo'],
   activity:['Play a game','Gioca subito'],greetings:['Say hello','Saluta'],
   desk:['Write a letter','Scrivi una lettera'],album:['Bologna album','Album di Bologna'],
-  radio:['Tune the radio','Sintonizza la radio'],lamp:['Bedside lamp','Lampada'],
-  luggage:['Suitcase','Valigia'],wardrobe:['Wardrobe','Guardaroba'],
-  porthole:['Porthole','Oblò'],vanity:['Dressing table','Toeletta']
+  radio:['Radio on or off','Accendi o spegni la radio'],lamp:['Switch the light','Accendi o spegni la luce'],
+  luggage:['Open or close suitcase','Apri o chiudi la valigia'],wardrobe:['Change the dress','Cambia l’abito'],
+  porthole:['Draw the curtains','Apri o chiudi le tende'],vanity:['Try perfume','Prova un profumo']
 };
 const gameIds=['tombola','shuffle','scopa','tennis','crossword','ricordi','cinema'];
 const cabinIds=['luggage','album','radio','desk','lamp','porthole','wardrobe','vanity'];
@@ -43,6 +45,10 @@ const shortlist={
   lidocabins:['dressup','ticket']
 };
 const icons={
+  lift:'M4 4h20v20H4ZM14 4v20M6 12l3-4 3 4M16 16l3 4 3-4M9 9v10M19 9v10',
+  swim:'M3 18q3 3 6 0t6 0 6 0 5 0M3 23q3 3 6 0t6 0 6 0 5 0M7 16l6-5-6-4 5-4m2 9 4 4M22 11a3 3 0 1 0-6 0 3 3 0 1 0 6 0',
+  suite:'M6 24V4l12-2v24ZM18 5h5v19h-5m-4-10h-1',
+  lamp:'M5 15 9 4h10l4 11ZM14 15v9M9 24h10m1-9v4',
   seat:'M5 17v-3q0-3 3-3v-5h12v5q3 0 3 3v3H5Zm3 1v5m12-5v5M8 11h12',
   menu:'M14 8Q9 4 3 6v16q6-2 11 2 5-4 11-2V6q-6-2-11 2v16M7 10h3m8 0h3M7 14h3m8 0h3',
   cup:'M4 12h15v3q0 7-7 7h-1q-7 0-7-7Zm15 1q7-1 5 3t-6 2M3 25h20M9 9Q6 6 9 3m5 6q-3-3 0-6',
@@ -68,7 +74,7 @@ const icons={
 function glyph(id){
   const key=id==='coffee'?'cup':['paper','menu','album'].includes(id)?'menu':id==='cinema'?'play':id;
   const g=node('span','touch-glyph');
-  g.innerHTML='<svg aria-hidden="true" viewBox="0 0 28 28"><path d="'+(icons[key]||icons.sun)+'"/></svg>';return g;
+  g.innerHTML='<svg aria-hidden="true" viewBox="0 0 28 28"><path d="'+(icons[key==='light'?'lamp':key]||icons.sun)+'"/></svg>';return g;
 }
 function tile(id,fn,caption=text(id)){
   const b=button('',fn,'touch-tile');b.dataset.toy=id;b.append(glyph(id),node('span','',caption));return b;
@@ -85,9 +91,12 @@ function blocked(ship,camera,target,distance){
   }
   return false;
 }
-export function touchDeck({ship,camera,player,zone,suite,visitSuite,views,openPanel,closePanel,radio,foley,redraw,company,greet}){
+export function touchDeck({aboard,ship,camera,player,zone,suite,visitSuite,views,openPanel,closePanel,radio,foley,redraw,company,greet}){
   let dispose=null,hints=false,previous='',inDining=null,active=false,markers=[],lastTick=0;
   const panel=$('touchPanel'),tags=$('touchPoints'),objects=ship.objects;
+  const live=['swim','shuffle','tombola','lift','wheel'];
+  const spots=objects.filter(o=>live.includes(o.kind));
+  let nearby=null;
   const nameOf=id=>ship.zones.find(z=>z.id===id)?.name;
   const cabinTargets=ship.cabinObjects.map(a=>({...a,kind:a.id,small:true}));
   const view=(x,y)=>ray.setFromCamera({x:x*2/innerWidth-1,y:1-y*2/innerHeight},camera);
@@ -97,7 +106,7 @@ export function touchDeck({ship,camera,player,zone,suite,visitSuite,views,openPa
     ray.ray.origin.copy(camera.position);ray.ray.direction.copy(at).sub(camera.position).normalize();
     return !blocked(ship,camera,o,d);
   }
-  const near=o=>Math.abs(o.y-camera.position.y)<2.12&&dist(o)<(o.kind==='cinema'?18:o.kind==='tennis'?13:8.5);
+  const near=o=>Math.abs(o.y-camera.position.y)<2.12&&dist(o)<(o.kind==='cinema'?18:o.kind==='tennis'||o.kind==='swim'?13:8.5);
   function hitTest(x,y){
     view(x,y);
     let best,depth=Infinity;
@@ -138,13 +147,23 @@ export function touchDeck({ship,camera,player,zone,suite,visitSuite,views,openPa
     if(id==='greetings'){greet(item.person);return}
     if(id==='window'){views.sit(item,zone()?.id);return}
     if(id==='suite'){visitSuite();return}
-    if(cabinIds.includes(id)){suite.show(id);return}
+    if(cabinIds.includes(id)){
+      if(insideCabin(player)&&suite.act(id)){if(!$('overlay').hidden)closePanel();return}
+      suite.show(id);return;
+    }
+    if(active&&live.includes(id)){
+      aboard.launch(id,item);return;
+    }
+    if(item&&['light','piano','telegraph'].includes(id)){
+      if(!$('overlay').hidden)closePanel();
+      aboard.immediate(item);redraw();return;
+    }
     if(id==='seat'&&item){
       const room=zone()?.id;
       views.sit(item,room);
       $('seatMenu').hidden=!diningRooms.includes(room)&&room!=='theater'&&room!=='cards';
       $('seatMenu').textContent=text(room==='theater'?'cinema':room==='cards'?'tombola':'menu');
-      $('seatMenu').onclick=()=>open(room==='theater'?'cinema':room==='cards'?'tombola':'menu',{room});
+      $('seatMenu').onclick=()=>open(room==='theater'?'cinema':room==='cards'?'tombola':'menu',diningRooms.includes(room)?{room}:undefined);
       return;
     }
     if(id==='optics'){views.enter('binoculars');return}
@@ -171,12 +190,13 @@ export function touchDeck({ship,camera,player,zone,suite,visitSuite,views,openPa
     head('index',gamesOnly?'Leonardo da Vinci':text('index'),gamesOnly?text('games'):title||text('index'));
     function sections(list){
       const grid=node('div','touch-list');
-      for(const [id,item] of list)grid.append(tile(id,()=>open(id,item),item?.type?tagName(item):text(id)));
+      for(const [id,item] of list)grid.append(tile(id,()=>open(id,item),item?.type?tagName(item):text(id==='swim'&&!item?'poolTrip':id)));
       panel.append(grid);
     }
     if(!gamesOnly){
       panel.append(node('p','touch-intro',L('Tap an object on the ship, or choose one here.','Tocca un oggetto sulla nave oppure sceglilo qui.')));
       const local=new Map();
+      if(nearby)local.set(nearby.kind,nearby);
       if(diningRooms.includes(room))local.set('menu',{room});
       if(here)for(const id of ['dressup',...cabinIds])local.set(id,null);
       else for(const id of shortlist[room]||[])local.set(id,null);
@@ -189,6 +209,7 @@ export function touchDeck({ship,camera,player,zone,suite,visitSuite,views,openPa
         if(o.kind==='menu'&&!diningRooms.includes(room)&&!o.board)continue;
         local.set(o.kind,o);
       }
+      for(const id of ['swim','lift','suite'])if(!local.has(id)&&!(id==='suite'&&here))local.set(id,null);
       local.set(hints?'hide':'markers',null);
       sections([...local]);
       panel.append(node('h3','touch-sub',text('games')));
@@ -205,10 +226,24 @@ export function touchDeck({ship,camera,player,zone,suite,visitSuite,views,openPa
     if(!active)return;
     const room=zone()?.id;
     inDining=diningRooms.includes(room)?room:null;
-    const key=room+'-'+hints;
+    // A single large action by the pool or lift makes a precise tap optional.
+    // A wall, a different level or a distant court never offers a shortcut.
+    let closest=Infinity;
+    nearby=null;
+    for(const o of spots){
+      if(!near(o))continue;
+      const d=dist(o),water=o.kind==='swim',lift=o.kind==='lift';
+      if(d>=(water?11:lift?5.4:o.kind==='shuffle'?6.3:4.6)||d>=closest)continue;
+      if(water&&room!==o.room||lift&&Math.abs(o.floor-player.y)>.3)continue;
+      if(!lineOfSight(o))continue;
+      nearby=o;closest=d;
+    }
+    const key=room+'-'+hints+'-'+nearby?.kind;
     if(!force&&previous===key)return;
     previous=key;
     $('touchText').textContent=text(hints?'hide':'index');
+    $('hereButton').hidden=!nearby||!!inDining;
+    if(nearby)$('hereButton').textContent=text(nearby.kind);
     $('tableButton').hidden=!inDining;
     $('tableButton').textContent=L('Menu','Menù');
   }
@@ -241,11 +276,16 @@ export function touchDeck({ship,camera,player,zone,suite,visitSuite,views,openPa
     }
   }
   $('touchButton').onclick=()=>open(hints?'hide':'index');
+  function quick(){
+    if(!nearby||!active||aboard.active)return false;
+    open(nearby.kind,nearby);return true;
+  }
+  $('hereButton').onclick=quick;
   $('tableButton').onclick=()=>open('menu');
   $('chooseGame').textContent=text('activity');$('chooseGame').onclick=()=>directory(true);
   $('guideTouch').textContent=text('index');$('guideTouch').onclick=()=>directory();
-  return {open,close,refresh,update,hitTest,
-    setActive(state){active=state;hideTags();$('touchTools').hidden=!state;refresh(true)},
+  return {open,close,refresh,update,hitTest,quick,
+    setActive(state){active=state;nearby=null;hideTags();$('touchTools').hidden=!state;refresh(true)},
     pick(x,y){
       const o=hitTest(x,y);if(!o)return false;
       open(o.kind,o);return true;

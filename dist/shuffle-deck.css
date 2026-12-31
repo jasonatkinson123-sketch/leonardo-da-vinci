@@ -1,0 +1,19 @@
+body.aboard-shuffle #world{cursor:crosshair}
+body.aboard-shuffle #actionBar .sd-score{display:grid;grid-template-columns:1fr 1fr;gap:1px 5px;line-height:1.25;text-align:center;font:600 1rem/1.22 system-ui;font-variant-numeric:tabular-nums;color:#fff4d8}
+.sd-score .sd-team{padding:2px 8px;border-radius:4px;white-space:nowrap}
+.sd-score .sd-team::before{content:"●";color:#ff8067;margin-right:.34em}
+.sd-score .sd-gold::before{content:"◉";color:#ffcf5e}
+.sd-score .sd-current{background:#f8755f;color:#192725}
+.sd-score .sd-current.sd-gold{background:#ffcf5e}
+.sd-score .sd-current::before{color:#192725}
+.sd-score span:last-child{grid-column:1/-1}
+body.aboard-shuffle #actionBar button[aria-disabled=true]{opacity:.7;cursor:wait}
+@media(max-width:450px){
+ body.aboard-shuffle #actionBar{column-gap:6px;row-gap:6px}
+ body.aboard-shuffle #actionBar button{padding-inline:12px}
+ body.aboard-shuffle #actionBar .sd-score{font-size:.95rem}
+ .sd-score .sd-team{padding-inline:4px}
+}
+@media(max-width:370px){
+ body.aboard-shuffle #actionBar .sd-score{flex-basis:100%}
+}

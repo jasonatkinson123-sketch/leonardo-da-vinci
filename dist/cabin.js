@@ -15,7 +15,14 @@ function selectRow(items,current,fn){
   });
   return row
 }
-export const cabinStart={x:4.7,y:4.4,z:-53.92,yaw:-1.033,pitch:-.074};
+// On a tall phone take a step back so both the lamp and the case fit on
+// screen. Read the orientation at entry, never while someone is walking.
+const upright=()=>globalThis.innerWidth<globalThis.innerHeight;
+export const cabinStart={
+  get x(){return upright()?3.1:4.7},y:4.4,
+  get z(){return upright()?-52.42:-53.92},
+  get yaw(){return upright()?-.808:-1.033},pitch:-.074
+};
 export const insideCabin=({x,y,z})=>Math.abs(y-4.4)<.42&&x>2.08&&x<10.81&&z>-60.42&&z<-51.58;
 const labels={
  suite:['My cabin','La mia cabina'],stroll:['Take me for a walk','Accompagnami'],
@@ -33,7 +40,7 @@ const viewpoints={
   porthole:[9.8,6.07,-55.45],album:[8.94,6.02,-57.29]
 };
 const keep='leo-stateroom-353-v1';
-export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
+export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll,announce=()=>{}}){
   const root=$('suitePanel'),panel=$('panel'),screen=$('overlay');
   let page='',slide=0,hasStore=true,guest={};
   try{const v=JSON.parse(localStorage.getItem(keep));if(v&&typeof v==='object'&&!Array.isArray(v))guest=v}catch{hasStore=false}
@@ -42,6 +49,59 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
   if(![0,1,2].includes(guest.perfume))guest.perfume=0;
   if(Number.isInteger(guest.slide)&&memories[guest.slide])slide=guest.slide;
   ship.setLuggageName(guest.name||'');ship.setCabinLamp(guest.light!==false);ship.setOutfit(guest.outfit);ship.setPerfume(guest.perfume);
+  const byId=Object.fromEntries(ship.cabinObjects.map(a=>[a.id,a]));
+  const outfits=[L('Sea green','Verde mare'),L('Coral','Corallo'),L('Ivory','Avorio')];
+  const perfumes=[L('Rose','Rosa'),L('Bergamot','Bergamotto'),L('Sea breeze','Brezza marina')];
+  let radioOn;
+  function toggleLamp(){
+    guest.light=guest.light===false;
+    ship.setCabinLamp(guest.light);save();foley.play('key');redraw();
+  }
+  function select(id,i){
+    if(id==='wardrobe'){
+      guest.outfit=i;ship.setOutfit(i);foley.play('cloth');
+    }else{
+      guest.perfume=i;ship.setPerfume(i);foley.play('glass');
+    }
+    save();redraw();
+  }
+  // Direct touches keep the eye where the player left it. My cabin remains
+  // the home for the complete tuner, name tag, swatches and close-ups.
+  function act(id,bottle){
+    switch(id){
+      case 'lamp':
+        byId.lamp.pull();toggleLamp();
+        announce(guest.light?L('Lamp on','Luce accesa'):L('Lamp off','Luce spenta'));
+        return true;
+      case 'luggage':
+        announce(byId.luggage.toggle()?L('Who packed a seagull?','Chi ha messo un gabbiano in valigia?'):L('All packed!','Valigia pronta!'));
+        break;
+      case 'porthole':
+        announce(byId.porthole.toggle()?L('Curtains closed','Tende chiuse'):L('Hello, Atlantic!','Ciao, Atlantico!'));
+        break;
+      case 'wardrobe':
+        select(id,(guest.outfit+1)%3);
+        announce(outfits[guest.outfit]);
+        break;
+      case 'vanity':
+        select(id,bottle??(guest.perfume+1)%3);
+        byId.vanity.spritz(guest.perfume);
+        announce(perfumes[guest.perfume]);
+        break;
+      case 'radio':
+        if(radio.station>=0){
+          radio.stop();announce(L('Radio off','Radio spenta'));
+        }else{
+          radio.tune(0).then(ok=>{
+            if(!ok&&radio.station===0&&radio.status)announce(radio.status);
+          });
+          announce(radio.status||'Radio Musica');
+        }
+        break;
+      default:return false;
+    }
+    redraw();return true;
+  }
   const short=(text)=>el('p','cv-sub',text);
   const change=(id,fx='paper')=>{foley.play(fx);render(id)};
   function overview(){
@@ -50,7 +110,7 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
       const b=button(title(id),()=>change(id,id==='radio'?'key':'paper'),'cv-'+id);
       b.dataset.cabin=id;choices.append(b)
     }
-    root.append(choices,short(L('Choose an object here or touch it in the room.','Scegli un oggetto qui o toccalo nella cabina.')));
+    root.append(choices,short(L('Choose an object for a closer look. While walking, tap the lamp, curtains or suitcase to try them.','Scegli un oggetto per vederlo da vicino. Mentre passeggi, prova a toccare la lampada, le tende o la valigia.')));
   }
   function record(){
     const controls=el('div','cv-tuner'),line=el('div','cv-scale');
@@ -116,10 +176,11 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
   }
   function objects(id){
     if(id==='lamp'){
-      const b=button('',()=>{guest.light=guest.light===false;ship.setCabinLamp(guest.light);save();foley.play('key');update();redraw()});
+      const b=button('',()=>{toggleLamp();update()});
       function update(){b.textContent=guest.light===false?L('Turn the lamp on','Accendi la lampada'):L('Turn the lamp off','Spegni la lampada');b.setAttribute('aria-pressed',guest.light!==false)}
       update();root.append(b,short(L('The switch is beside the bed.','L’interruttore è accanto al letto.')));
     }else if(id==='luggage'){
+      byId.luggage.set(false,true);
       const tag=el('div','cv-tag'),name=el('input','');
       name.type='text';name.maxLength=40;name.autocomplete='off';name.placeholder=L('Your name','Il tuo nome');
       name.setAttribute('aria-label',L('Name on the tag','Nome sulla targhetta'));
@@ -128,14 +189,14 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
       tag.append(el('small','','GENOVA     •     NEW YORK'),el('strong','','BOLOGNA'),name,el('small','','LEONARDO DA VINCI    /    353'));
       root.append(tag,short(L('Personalize your luggage tag. It stays in this browser.','Scrivi il tuo nome sulla targhetta. Resta in questo browser.')));
     }else if(id==='porthole'){
+      byId.porthole.set(false,true);
       root.append(short(L('A round window on the Atlantic. Watch the light play across the water.','Una finestra rotonda sull’Atlantico. Guarda i riflessi della luce sulle onde.')));
     }else{
       const dress=id==='wardrobe',key=dress?'outfit':'perfume';
-      const items=dress?[L('Sea green','Verde mare'),L('Coral','Corallo'),L('Ivory','Avorio')]:[L('Rose','Rosa'),L('Bergamot','Bergamotto'),L('Sea breeze','Brezza marina')];
+      const items=dress?outfits:perfumes;
       const row=selectRow(items,guest[key],i=>{
-        guest[key]=i;save();foley.play(dress?'cloth':'glass');
-        if(dress)ship.setOutfit(i);else ship.setPerfume(i);
-        [...row.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));redraw();
+        select(id,i);
+        [...row.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
       });
       [...row.children].forEach((b,i)=>b.style.setProperty('--swatch',(dress?['#478e85','#c85e49','#f6e2bc']:['#d58996','#e0a94b','#59acb5'])[i]));
       row.classList.add('cv-swatches');
@@ -169,6 +230,9 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
   }
   function show(id='suite'){openPanel('suite');render(id)}
   function draw(){
+    if(radioOn!==(radio.station>=0)){
+      radioOn=radio.station>=0;byId.radio.power(radioOn);
+    }
     if(!viewpoints[page])return false;
     const [x,y,z,...point]=viewpoints[page];
     const target=point.length?new T.Vector3(...point):ship.cabinObjects.find(a=>a.id===page);
@@ -179,17 +243,37 @@ export function cabin({ship,camera,radio,foley,openPanel,redraw,startStroll}){
     const lift=side?0:.32;
     camera.position.set(x,y,z);camera.rotation.set(Math.atan2(dy,Math.hypot(dx,dz))-lift,Math.atan2(-dx,-dz)-shift,0,'YXZ');return true;
   }
-  function pick(x,y){
-    let best='',score=Infinity;
+  const ray=new T.Raycaster(),hit=new T.Vector3(),p=new T.Vector3();
+  function target(x,y){
+    ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},camera);
+    let best='',score=Infinity,solid='',depth=Infinity,bottle;
     for(const a of ship.cabinObjects){
-      const p=new T.Vector3(a.x,a.y,a.z),d=camera.position.distanceTo(p);
+      if(a.cover){
+        const result=ray.intersectObject(a.cover,false)[0];
+        if(result&&result.distance<depth){depth=result.distance;solid=a.id}
+      }
+      for(const bounds of a.bounds||[]){
+        if(bounds.isEmpty()||!ray.ray.intersectBox(bounds,hit))continue;
+        const distance=hit.distanceTo(camera.position);
+        if(distance>=depth)continue;
+        solid=a.id;depth=distance;
+        if(a.id==='vanity')bottle=T.MathUtils.clamp(Math.round((7.609-hit.x)/.269),0,2);
+      }
+      p.set(a.x,a.y,a.z);
+      const d=camera.position.distanceTo(p);
       p.project(camera);if(p.z<=-1||p.z>=1)continue;
       const distance=Math.hypot((p.x+1)*innerWidth/2-x,(1-p.y)*innerHeight/2-y);
       const radius=Math.min(110,Math.max(38,innerHeight*.23/d));
       if(distance<radius&&distance<score){best=a.id;score=distance}
     }
-    if(!best)return false;
-    show(best);return true;
+    const id=score<10?best:solid||best;
+    return id?{id,bottle}:null;
   }
-  return {show,close,draw,pick,get visible(){return !!page},get atWindow(){return page==='porthole'}};
+  function pick(x,y){
+    const found=target(x,y);
+    if(!found)return false;
+    if(!act(found.id,found.bottle))show(found.id);
+    return true;
+  }
+  return {show,close,draw,pick,act,target,get visible(){return !!page},get atWindow(){return page==='porthole'}};
 }

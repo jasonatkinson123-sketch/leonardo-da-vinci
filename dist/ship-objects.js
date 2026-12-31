@@ -53,20 +53,43 @@ export function fitObjects({root,instance,box,cyl,mats:m,texture}){
     }
   }
   function shuffle(x,y,z){
-    // Painted directly on a free stretch of deck, without a new obstacle.
+    // The same painted coordinates drive the projected shots and scoring.
+    const court={tip:48,ten:236,eight:410,base:588,half:171};
     const lane=texture(384,1024,(q,w,h)=>{
-      q.fillStyle='#326962';q.fillRect(0,0,w,h);q.lineWidth=6;q.fillStyle=q.strokeStyle='#fff4d6';q.strokeRect(10,10,w-20,h-20);
-      q.beginPath();q.moveTo(192,65);q.lineTo(38,484);q.lineTo(346,484);q.closePath();q.stroke();
-      for(const v of [210,349]){q.beginPath();q.moveTo(192-(v-65)*.365,v);q.lineTo(192+(v-65)*.365,v);q.stroke()}
-      q.fillRect(189,210,6,274);q.textAlign='center';q.font='bold 39px Georgia';
-      q.fillText('10',192,185);for(const s of [-1,1]){q.fillText('8',192+s*39,305);q.fillText('7',192+s*62,435)}
-      q.fillRect(17,806,350,6);q.font='bold 33px Georgia';q.fillText('SHUFFLEBOARD',192,735);
+      const {tip,ten,eight,base,half}=court;
+      const side=v=>half*(v-tip)/(base-tip);
+      q.fillStyle='#285c57';q.fillRect(0,0,w,h);
+      q.strokeStyle='#e9d0a3';q.lineWidth=4;q.strokeRect(7,7,w-14,h-14);
+      q.strokeStyle='#fdf1cf';q.lineWidth=1.5;q.strokeRect(14,14,w-28,h-28);
+      for(const [lo,hi,tone] of [[tip,ten,'#994831'],[ten,eight,'#397b72'],[eight,base,'#2e6966']]){
+        q.beginPath();q.moveTo(192+side(lo),lo);q.lineTo(192+side(hi),hi);
+        q.lineTo(192-side(hi),hi);q.lineTo(192-side(lo),lo);q.closePath();
+        q.fillStyle=tone;q.fill();q.lineWidth=5;q.stroke();
+      }
+      q.fillStyle='#fff4d6';q.fillRect(189.5,ten,5,base-ten);
+      q.textAlign='center';q.textBaseline='middle';
+      q.font='bold 62px Georgia';q.fillText('10',192,175,79);
+      q.font='bold 60px Georgia';
+      for(const s of [-1,1]){
+        q.fillText('8',192+s*44,324);q.fillText('7',192+s*72,499);
+        for(let i=0;i<3;i++){
+          const u=192+s*136,v=124+i*24;
+          q.beginPath();q.moveTo(u-12,v);q.lineTo(u,v-12);q.lineTo(u+12,v);q.stroke();
+        }
+      }
+      q.fillRect(16,633,352,4);q.fillRect(16,835,352,4);
+      q.fillStyle='#e9d0a3';q.font='bold 32px Georgia';q.fillText('SHUFFLEBOARD',192,975);
     });
-    const mat=new T.MeshLambertMaterial({map:lane});
+    const mat=new T.MeshLambertMaterial({map:lane,emissiveMap:lane,emissive:0xffffff,emissiveIntensity:.32});
     const board=new T.Mesh(new T.PlaneGeometry(2.7,7.2),mat);
     board.position.set(x,y+.052,z);board.rotation.x=-pi/2;root.add(board);
-    for(let i=-1;i<=1;i++)cyl(i?m.ochre:m.coral,x+i*.46,y+.09,z+2.71,.16,.064);
-    add('shuffle',x,y+.075,z,2.73,.19,7.3);
+    const rack=new T.InstancedMesh(new T.CylinderGeometry(.16,.16,.064,24),new T.MeshLambertMaterial(),3);
+    for(let i=0;i<3;i++){
+      rack.setMatrixAt(i,new T.Matrix4().makeTranslation((i-1)*.46,.034,2.71));
+      rack.setColorAt(i,new T.Color(i===1?0xd95937:0xffc347));
+    }
+    rack.position.copy(board.position);root.add(rack);
+    add('shuffle',x,y+.075,z,2.73,.19,7.3,{board,court,rack});
   }
   function bridge(y){
     // Spokes and the telegraph pointers move with the player's controls.

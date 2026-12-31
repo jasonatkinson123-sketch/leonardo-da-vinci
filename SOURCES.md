@@ -169,3 +169,7 @@ The fifty named travellers and crew, the schedule, dialogue and dances are ficti
 ## Touch & play
 
 The three dining rooms offer selections from the dated menus listed above. The illustrations, table companions’ orders and exchanges over dessert are imagined for the game. The toys, Captain Gino, games and movable objects are original additions to the reconstructed ship.
+
+## Exploring in person
+
+The working lifts use the three stair cores in the game. The sliding gates, brass indicator, deck buttons, exact lift stops and numbering are an imagined arrangement for navigating the model. Swimming in the three pools, the sailor gull, the shuffleboard and tombola games and the animated cabin details are playful additions. The bridge wheel and engine telegraph move for the visitor while the voyage stays on its original course.

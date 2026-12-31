@@ -17,6 +17,8 @@
   <link rel="stylesheet" href="./cabina.css">
   <link rel="stylesheet" href="./passengers.css?v=company1">
   <link rel="stylesheet" href="./touch.css">
+  <link rel="stylesheet" href="./aboard.css">
+  <link rel="stylesheet" href="./shuffle-deck.css">
   <link rel="stylesheet" href="./table-service.css">
 </head>
 <body>
@@ -62,7 +64,10 @@
       <nav aria-label="Voyage controls"><button id="goHome" data-no-translate><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l9-8 9 8M5 9v12h5v-7h4v7h5V9"/></svg><span id="homeLabel">Menu</span></button><button id="strollButton" data-no-translate hidden></button><button id="suiteButton" data-no-translate hidden></button><button id="journeyButton" hidden title="My voyage (J)" aria-label="My voyage"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v17H5zM8 1h8v6H8zM8 12l2 2 5-5M8 18h8"/></svg><span>My voyage</span></button><button id="guideButton" title="Deck guide (M)" aria-label="Deck guide"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2zm6-2v16m6-14v16"/></svg><span>Deck guide</span></button><button id="settingsButton" title="Time and sound (P)" aria-label="Time & sound"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><span>Time & sound</span></button></nav>
     </header>
     <div id="strollControls" data-no-translate hidden><span id="strollName"></span><button id="strollPause"></button><button id="strollEnd"></button></div>
+    <div id="actionBar" data-no-translate hidden></div>
+    <div id="liftButtons" data-no-translate hidden></div>
     <div id="touchTools" data-no-translate hidden>
+      <button id="hereButton" hidden></button>
       <button id="tableButton" hidden></button>
       <button id="touchButton"><svg viewBox="0 0 26 28" aria-hidden="true"><path d="M8 14V5a2 2 0 0 1 4 0v9-4a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v5c0 4-2 5-4 7H10l-8-9c-1-2 1-4 3-3l3 3v-3ZM4 8A6 6 0 0 1 16 5"/></svg><span id="touchText"></span></button>
     </div>
@@ -181,6 +186,6 @@
     <div id="tr-deck" hidden></div>
   </section>
   <section id="error" hidden role="alert"><h2>A little trouble coming aboard</h2><p id="errorMessage"></p><button onclick="location.reload()">Try again</button></section>
-  <script type="module" src="./main.js?v=touch2"></script>
+  <script type="module" src="./main.js?v=deck1"></script>
 </body>
 </html>

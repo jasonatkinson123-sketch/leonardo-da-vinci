@@ -1,8 +1,9 @@
-import {touchDeck} from './touch.js?v=touch2';
+import {createAboard} from './aboard.js';
+import {touchDeck} from './touch.js?v=deck1';
 import {createCompany,shipHour} from './company.js?v=touch1';
 import {installEncounters} from './on-deck.js?v=touch1';
-let company,encounters,touch;
-import {cabin,insideCabin,cabinStart} from './cabin.js?v=touch1';
+let company,encounters,touch,aboard;
+import {cabin,insideCabin,cabinStart} from './cabin.js?v=deck1';
 import {createRadio} from './ship-radio.js?v=touch1';
 import {createStroll} from './stroll.js';
 import {installClock,phaseAt,clockText} from './ocean-clock.js?v=company1';
@@ -12,7 +13,7 @@ import {italian,t,switchLanguage,initLocale,localizedShip} from './locale.js';
 import {createViews} from './views.js?v=touch1';
 import {onboardAudio} from './onboard-audio.js?v=touch1';
 import * as THREE from './vendor/three.module.js';
-import { buildShip } from './ship.js?v=touch1';
+import { buildShip } from './ship.js?v=deck1';
 import { createEnvironment } from './environment.js?v=touch1';
 import { ShipAudio } from './audio.js?v=touch1';
 import { createStories, MENUS } from './stories.js?v=walk1';
@@ -254,6 +255,7 @@ function updateLightLabel(){
 
 function moveTo(destination,fade=true,after=null){
   if(pendingTeleport||!destination)return;
+  aboard?.cancelEase();
   views?.stop();
   fade=fade&&!matchMedia('(prefers-reduced-motion: reduce)').matches;
   pendingTeleport=true;clearMovement();
@@ -369,7 +371,8 @@ function takeStep(dt,zone){
 }
 function visitSuite(){
   if(mode!=='walk'||pendingTeleport)return;
-  if(insideCabin(player))suite.show();else moveTo(cabinStart,true,()=>suite.show());
+  if(insideCabin(player))suite.show();
+  else moveTo(cabinStart,true,()=>announce(L('Tap the lamp, curtains or suitcase. My cabin opens more options.','Tocca la lampada, le tende o la valigia. Per altre opzioni tocca Cabina 353.')));
 }
 function wireControls(){
   $('suiteButton').textContent=L('My cabin','Cabina 353');
@@ -436,6 +439,15 @@ function wireControls(){
   $('showControls').addEventListener('click',()=>setControlVisibility(false));
   document.addEventListener('keydown',e=>{
     if(crossing?.active){crossing.keydown(e);return}
+    if(aboard.active){
+      if(e.code==='Escape'){e.preventDefault();aboard.finish();return}
+      if(e.code==='Tab'||(e.target.closest('button')&&['Space','Enter'].includes(e.code)))return;
+      if(e.metaKey||e.ctrlKey||e.altKey)return;
+      if(aboard.kind==='swim'&&['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft'].includes(e.code)){
+        keys.add(e.code);
+      }else if(!e.repeat||e.code.startsWith('Arrow'))aboard.key(e.code);
+      e.preventDefault();return;
+    }
     if(stroll){
       if(e.code==='Escape'){e.preventDefault();endStroll();return}
       if(e.code==='Space'&&!e.target.closest('button')){e.preventDefault();if(!e.repeat)pauseStroll();return}
@@ -448,6 +460,9 @@ function wireControls(){
     if(e.repeat)return;
     if(e.code==='Enter'&&e.target===$('world')&&mode==='walk'&&!views.active&&!stroll&&!hiddenControls&&!pendingTeleport){
       e.preventDefault();interact(innerWidth/2,innerHeight/2,true);return;
+    }
+    if(e.code==='Space'&&e.target===$('world')&&mode==='walk'&&!views.active&&!pendingTeleport&&!hiddenControls&&touch.quick()){
+      e.preventDefault();return;
     }
     if(e.code==='KeyE'&&mode==='walk'&&!views.active&&!pendingTeleport){e.preventDefault();touch.open('index');return}
     if(e.code==='KeyM'){e.preventDefault();openPanel('guide');}
@@ -466,6 +481,7 @@ function wireControls(){
   document.addEventListener('pointerlockchange',()=>{look=null;keys.clear();});
   document.addEventListener('pointerlockerror',()=>announce('Drag the scene to look around.'));
   function interact(x,y,keyboard=false){
+    if(aboard.active){aboard.tap(x,y);return}
     if(insideCabin(player)&&suite.pick(x,y))return;
     const person=company.pick(x,y,keyboard);
     if(person){encounters.meet(person,x);return}
@@ -479,10 +495,10 @@ function wireControls(){
     if(document.pointerLockElement===canvas){dx=e.movementX;dy=e.movementY;}
     else if(look&&e.pointerId===look.id){dx=e.clientX-look.x;dy=e.clientY-look.y;look.x=e.clientX;look.y=e.clientY;}
     else {
-      if(mode==='walk'&&e.pointerType==='mouse'&&!views.active&&!pendingTeleport&&!hiddenControls){
+      if(mode==='walk'&&!aboard.active&&e.pointerType==='mouse'&&!views.active&&!pendingTeleport&&!hiddenControls){
         if(!canvas.lastHover||e.timeStamp-canvas.lastHover>80){
           canvas.lastHover=e.timeStamp;
-          const target=touch.hitTest(e.clientX,e.clientY)||company.pick(e.clientX,e.clientY);
+          const target=(insideCabin(player)&&suite.target(e.clientX,e.clientY))||touch.hitTest(e.clientX,e.clientY)||company.pick(e.clientX,e.clientY);
           canvas.style.cursor=target?'pointer':'';
         }
       }
@@ -490,6 +506,7 @@ function wireControls(){
     }
     if(look&&Math.hypot(e.clientX-look.x0,e.clientY-look.y0)>11)look.dragged=true;
     const sensitivity=e.pointerType==='touch'?.0040:.0027;
+    if(aboard.active){aboard.drag(dx*sensitivity,dy*sensitivity);return}
     if(views.active){views.drag(dx*sensitivity,dy*sensitivity);return}
     yaw-=dx*sensitivity;pitch=clamp(pitch-dy*sensitivity,-1.25,1.25);
   });
@@ -547,10 +564,15 @@ function frame(now){
   const currentZone=findZone();
   if(stroll&&!pendingTeleport&&!overlayOpen)takeStep(wallDt,currentZone);
   journey?.update(wallDt,{zone:currentZone,player,running:started&&!pendingTeleport&&(!overlayOpen||!$('journeyPanel').hidden),paused:overlayOpen||pendingTeleport,hidden:hiddenControls});
-  stories?.update(wallDt,{zone:currentZone,player,running:mode==='walk'&&!stroll&&!views.active&&!overlayOpen&&!pendingTeleport&&!hiddenControls});
+  stories?.update(wallDt,{zone:currentZone,player,running:mode==='walk'&&!aboard.active&&!stroll&&!views.active&&!overlayOpen&&!pendingTeleport&&!hiddenControls});
   if(started && timeRunning && !pendingTeleport&&!overlayOpen)phase=clock.hour!==null?clock.advance(wallDt,minutes):Math.min(1,phase+(views.ending ? .45*wallDt/82 : .91*wallDt/(minutes*60)));
   views.endCard(phase);
-  if(started && !stroll && !views.active && !overlayOpen && !pendingTeleport){
+  if(aboard.active){
+    const strafe=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+stick.x;
+    const forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-stick.y;
+    const speed=Math.max(1,Math.hypot(forward,strafe));
+    aboard.update(dt,{forward:forward/speed,strafe:strafe/speed});
+  }else if(started && !stroll && !views.active && !overlayOpen && !pendingTeleport){
     let strafe=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0)+stick.x;
     let forward=(keys.has('KeyW')||keys.has('ArrowUp')?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')?1:0)-stick.y;
     const length=Math.hypot(strafe,forward);if(length>1){strafe/=length;forward/=length;}
@@ -574,14 +596,15 @@ function frame(now){
   const cpuMotion=(stroll&&!strollPaused)||keys.size||look||stick.x||stick.y||velocity.lengthSq()>.001;
   const renderInterval=1000/(quality==='high'?40:software?(cpuMotion?10:3):low?24:30);
   if(!pendingTeleport&&(((!overlayOpen||suite.atWindow)&&now-lastRender>=renderInterval)||titleNeedsRender)&&canDraw(now,titleNeedsRender||cpuMotion)){
-    if(!suite.draw()&&!views.draw()){
+    if(!aboard.active&&!suite.draw()&&!views.draw()){
       camera.position.set(player.x,smoothFloor+1.68,player.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+      aboard.easeOut(Math.min(.24,(now-lastRender)/1000));
     }
     sea.update(elapsed,phase,camera,low);
     crossingSea.update({dt:overlayOpen&&!suite.atWindow?0:Math.min(.3,(now-lastRender)/1000),elapsed,phase,camera,low,clock:clock.hour,weather:clock.weather,arrival:inPort?1:null,focus:null});
     ship.update?.(dt,elapsed,sea.night,camera,low);
     company.update(elapsed,shipHour(clock.hour,phase),low,!!stroll||views.active);
-    if(mode==='walk'&&!views.active&&!stroll&&!overlayOpen)touch.update(elapsed);
+    if(mode==='walk'&&!aboard.active&&!views.active&&!stroll&&!overlayOpen)touch.update(elapsed);
     const before=performance.now();drawScene();
     if(!overlayOpen&&quality==='auto'){
       const cost=Math.max(lastRender-before,wallDt*1000);renderAverage=renderSamples?renderAverage*.94+cost*.06:cost;renderSamples++;
@@ -589,7 +612,7 @@ function frame(now){
     }
   }
   hudTimer+=dt;saveTimer+=dt;frameCounter++;
-  if(hudTimer>.2){views.nearby(currentZone,mode==='walk'&&!stroll&&$('seatHints').checked&&!hiddenControls&&!pendingTeleport&&!overlayOpen);refreshLocation();updateLightLabel();updateAudio(hudTimer);hudTimer=0;}
+  if(hudTimer>.2){views.nearby(currentZone,mode==='walk'&&!aboard.active&&!stroll&&$('seatHints').checked&&!hiddenControls&&!pendingTeleport&&!overlayOpen);refreshLocation();updateLightLabel();updateAudio(hudTimer);hudTimer=0;}
   if(saveTimer>5){save();saveTimer=0;}
   // Passive diagnostics for checking the delivered scene; no test controls exposed.
   if(frameCounter%30===0)window.__voyage={ready,started,position:player.toArray(),yaw,pitch,phase,zone:findZone()?.id||null,drawCalls:renderer.info.render.calls,triangles:renderer.info.render.triangles,collisionCount:ship.colliders.length,floorCount:ship.floors.length,destinations:ship.destinations.map(d=>({id:d.id,x:d.x,y:d.y,z:d.z})),audioStatus:audio.status,viewport:[innerWidth,innerHeight]};
@@ -611,7 +634,7 @@ async function init(){
   sea=createEnvironment(scene,renderer);ship=localizedShip(buildShip(scene,{menuBoards,journeyStops:JOURNEY_STOPS}));audio=new ShipAudio();
   foley=onboardAudio(audio);
   radio=createRadio(audio,foley);
-  suite=cabin({ship,camera,radio,foley,openPanel,redraw:()=>{titleNeedsRender=true},startStroll});
+  suite=cabin({ship,camera,radio,foley,announce,openPanel,redraw:()=>{titleNeedsRender=true},startStroll});
   views=createViews({camera,clearMovement,closePanel,redraw:()=>{titleNeedsRender=true},
     travel:(id,after)=>moveTo(ship.destinations.find(d=>d.id===id),true,after),
     returnJourney:()=>journey.open(),resetLight:(run,restart=true)=>{if(run&&restart){clock.clear();phase=.55;}timeRunning=run;titleNeedsRender=true;updateLightLabel();save()}});
@@ -655,7 +678,24 @@ async function init(){
   $('tr-onboard').onclick=()=>{if(inPort)begin()};
   portExit.onclick=()=>{closePanel();$('tr-onboard').click()};
   company=createCompany(scene,camera,ship);
-  touch=touchDeck({company,greet:p=>encounters.meet(p),camera,ship,player,zone:findZone,openPanel,closePanel,views,suite,visitSuite,foley,radio,redraw:()=>titleNeedsRender=true});
+  aboard=createAboard({ship,camera,player,radio,L,announce,moveTo,
+    prepare(){
+      if(overlayOpen)closePanel();
+      if(document.pointerLockElement)document.exitPointerLock();
+      endStroll();views.stop();clearMovement();stories.clearCard();setControlVisibility(false);
+      $('world').style.cursor='';$('toast').classList.remove('visible');titleNeedsRender=true;
+    },
+    restore(at){
+      if(at){
+        player.set(at.x,at.y,at.z);smoothFloor=at.y;yaw=at.yaw;pitch=at.pitch;
+        camera.position.set(at.x,at.y+1.68,at.z);camera.rotation.set(pitch,yaw,0,'YXZ');
+        if(at.caption)announce(at.caption);
+      }
+      clearMovement();refreshLocation();touch.refresh(true);titleNeedsRender=true;
+      $('world').focus({preventScroll:true});save();
+    }
+  });
+  touch=touchDeck({company,aboard,greet:p=>encounters.meet(p),camera,ship,player,zone:findZone,openPanel,closePanel,views,suite,visitSuite,foley,radio,redraw:()=>titleNeedsRender=true});
   encounters=installEncounters({company,openPanel,radio,foley,audio,order:guest=>touch.open('menu',{room:'dining'},guest),redraw:()=>{titleNeedsRender=true},
     visit:(hour,spot)=>{
       if(pendingTeleport||!spot)return;

@@ -5,7 +5,43 @@ import * as T from './vendor/three.module.js';
 export function furnish353({root,m,I,box,rod,texture,light,vase,geometries,colliders,y,z}) {
   const pi=Math.PI,tau=2*pi;
   const objects=[];
-  const anchor=(id,x,dy,dz)=>objects.push({id,x,y:y+dy,z:z+dz});
+  function anchor(id,x,dy,dz){
+    const a={id,x,y:y+dy,z:z+dz};
+    objects.push(a);
+    return a;
+  }
+  const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const moving=new T.Group();
+  moving.name='Cabina 353 · oggetti';
+  root.add(moving);
+  function part(parent,geometry,mat,x,h,d,w,t,b){
+    const mesh=new T.Mesh(geometry,mat);
+    mesh.position.set(x,h,d);
+    mesh.scale.set(w,t,b);
+    parent.add(mesh);
+    return mesh;
+  }
+  function hit(a,x,h,d,w,t,b){
+    (a.bounds??=[]).push(new T.Box3().setFromCenterAndSize(new T.Vector3(x,y+h,z+d),new T.Vector3(w,t,b)));
+  }
+  // A reversible track keeps the current pose on a second tap, even halfway
+  // through an opening. Reduced motion shows the destination immediately.
+  function slide(a,seconds,pose){
+    let fraction=0,target=0;
+    function seek(value){
+      fraction=value;
+      pose(fraction*fraction*(3-2*fraction));
+    }
+    a.set=(open,snap=false)=>{
+      target=Number(!!open);
+      if(snap||reduced)seek(target);
+    };
+    a.toggle=()=>{a.set(!target);return !!target};
+    seek(0);
+    return dt=>{
+      if(target!==fraction)seek(target?Math.min(1,fraction+dt/seconds):Math.max(0,fraction-dt/seconds));
+    };
+  }
   const panel=(mat,x,h,d,w,t,b,rot=0)=>I('box',mat,x,y+h,z+d,w,t,b,0,rot);
   const curved=(mat,x,h,d,w,t,b,rot=0)=>I('rounded',mat,x,y+h,z+d,w,t,b,0,rot);
   const column=(mat,x,h,d,r,t,rx=0,rz=0)=>I('disc',mat,x,y+h,z+d,r,t,r,rx,0,rz);
@@ -69,7 +105,8 @@ export function furnish353({root,m,I,box,rod,texture,light,vase,geometries,colli
     curved(m.aqua,7.4+s*.791,.624,.62,.039,.411,.7);
     for(const d of [.32,.369,.88,.924])panel(m.linen,7.4+s*.809,.624,d,.004,.407,.018);
   }
-  anchor('luggage',7.4,1.104,.608);
+  const luggage=anchor('luggage',7.4,1.104,.608);
+  hit(luggage,7.4,.996,.608,.95,.31,.63);
   // The passenger's name is painted only into the local canvas texture.
   // No personal information is substituted into markup or scene URLs.
   const tag=card(512,224,()=>{});
@@ -87,17 +124,69 @@ export function furnish353({root,m,I,box,rod,texture,light,vase,geometries,colli
     tag.map.needsUpdate=true;
   }
   setLuggageName('');
-  I('glowPlane',tag,7.088,y+1.133,z+.598,.387,.171,1,-pi/2,0,-pi/2+.06);
-  // Travel stickers on the original leather suitcase.
-  I('glowPlane',bologna,7.69,y+1.131,z+.727,.127,.096,1,-pi/2,0,-.32);
-  for(const dx of [-.434,.434])for(const d of [.354,.859]){
-    curved(m.brass,7.4+dx,1.11,d,.058,.042,.083);
+  // Leather case with an actual hinge at the rear seam. The tag travels with
+  // the lid. A little stowaway in a sailor cap pops up between the clothes.
+  const cx=7.4,cz=.608;
+  curved(m.leather,cx,.88,cz,.926,.066,.587);
+  for(const s of [-1,1]){
+    curved(m.leather,cx+s*.447,.951,cz,.032,.179,.58);
+    curved(m.leather,cx,.951,cz+s*.278,.911,.179,.032);
+    panel(m.rosewood,cx+s*.293,.943,cz,.064,.186,.594);
+    panel(m.brass,cx+s*.293,1.012,cz+.301,.061,.061,.017);
+    tube(m.brass,cx+s*.1,.986,cz+.3,cx+s*.1,.986,cz+.38,.012);
+    curved(s<0?m.aqua:m.coral,cx+s*.29,.956,cz,.254,.104,.44);
+    curved(m.linen,cx+s*.29,1.009,cz+.015,.241,.035,.292);
+    panel(m.aqua,cx+s*.29,1.029,cz+.092,.22,.003,.033);
   }
+  tube(m.rosewood,cx-.103,.986,cz+.38,cx+.103,.986,cz+.38,.016);
+  const lid=new T.Group(),bird=new T.Group();
+  lid.name='Valigia · coperchio';bird.name='Valigia · clandestino';
+  moving.add(lid,bird);
+  lid.position.set(cx,y+1.041,z+cz-.29);
+  const cover=part(lid,geometries.rounded,m.leather,0,.042,.29,.925,.084,.587);
+  luggage.cover=cover;
+  const birdBounds=new T.Box3();
+  luggage.bounds.push(birdBounds);
+  part(lid,geometries.rounded,m.walnut,0,.005,.29,.924,.014,.592);
+  part(lid,geometries.rounded,m.ochre,0,-.005,.29,.855,.012,.514);
+  for(const s of [-1,1]){
+    part(lid,geometries.box,m.rosewood,s*.293,.046,.29,.067,.086,.592);
+    part(lid,geometries.box,m.brass,s*.293,.018,.591,.061,.038,.017);
+    for(const d of [.042,.542])part(lid,geometries.rounded,m.brass,s*.43,.064,d,.058,.052,.083);
+  }
+  part(lid,geometries.glowPlane,tag,-.306,.094,.28,.371,.171,1).rotation.set(-pi/2,0,-pi/2+.06);
+  part(lid,geometries.glowPlane,bologna,.28,.093,.415,.127,.096,1).rotation.set(-pi/2,0,-.32);
+  part(lid,geometries.glowPlane,bologna,0,-.014,.272,.481,.361,1).rotation.x=pi/2;
+  const down=new T.MeshStandardMaterial({color:0xfff6d6,roughness:.83});
+  const beak=new T.MeshStandardMaterial({color:0xf2a32e,roughness:.68});
+  part(bird,geometries.sphere,down,0,.087,0,.118,.143,.105);
+  part(bird,geometries.sphere,down,0,.25,.014,.11,.102,.099);
+  part(bird,geometries.sphere,m.dark,0,.167,.01,.117,.02,.111);
+  part(bird,geometries.sphere,beak,0,.234,.113,.065,.027,.062);
+  for(const s of [-1,1]){
+    part(bird,geometries.sphere,m.black,s*.044,.275,.103,.012,.014,.012);
+    part(bird,geometries.sphere,down,s*.115,.09,0,.038,.088,.058).rotation.z=s*.4;
+  }
+  part(bird,geometries.disc,m.dark,0,.329,.023,.087,.033,.087);
+  part(bird,geometries.sphere,m.dark,0,.319,.071,.091,.013,.082);
+  part(bird,geometries.sphere,m.white,0,.357,.018,.115,.047,.105);
+  part(bird,geometries.sphere,m.brass,0,.347,.124,.017,.017,.009);
+  const moveLid=slide(luggage,.72,p=>{
+    lid.rotation.x=-p*1.68;
+    const rise=T.MathUtils.smoothstep(p,.4,1);
+    bird.visible=rise>0;
+    bird.position.set(cx,y+.92+.08*rise,z+cz+.03);
+    bird.scale.setScalar(.2+.8*rise);
+    bird.rotation.set(0,-.76*rise,.13*Math.sin(rise*pi*2.5));
+    if(bird.visible)birdBounds.setFromObject(bird);
+    else birdBounds.makeEmpty();
+  });
 
   // A real aperture onto the same ocean as the decks. This interior liner
   // hides the square cut in the wall. The outer hull stays solid from outside.
   const portY=1.67,portZ=.55;
-  anchor('porthole',10.61,portY,portZ);
+  const port=anchor('porthole',10.61,portY,portZ);
+  hit(port,10.46,portY,portZ,.38,2.3,2.54);
   const shape=new T.Shape();
   shape.moveTo(-.71,-portY);shape.lineTo(.71,-portY);shape.lineTo(.71,3.3-portY);
   shape.lineTo(-.71,3.3-portY);shape.closePath();
@@ -131,18 +220,42 @@ export function furnish353({root,m,I,box,rod,texture,light,vase,geometries,colli
     column(m.brass,10.58,portY,portZ+side*.508,.034,.213);
     for(const dh of [-.082,.082])panel(m.brass,10.61,portY+dh,portZ+side*.51,.12,.034,.138);
   }
-  // Hanging fabric and gathered contrasting edges, held clear of the opening.
+  // The teal tiebacks stay fixed. The cream panels and their rings meet in
+  // the middle of the portlight when pulled shut.
   tube(m.brass,10.48,2.845,portZ-1.27,10.48,2.845,portZ+1.27,.026);
   for(const side of [-1,1]){
     const d=portZ+side*.938;
     bead(m.brass,10.48,2.845,portZ+side*1.29,.061,.061,.061);
-    for(let j=-3;j<=3;j++)column(m.brass,10.48,2.817,d+j*.088,.023,.061);
-    I('drape',m.drape,10.466,y+1.667,z+d,.576,2.293,1.28,0,-pi/2);
     I('drape',m.drapeBlue,10.35,y+1.654,z+d+.13*side,.389,2.29,1.43,0,-pi/2);
     curved(m.brass,10.321,1.329,d+.128*side,.161,.074,.445);
     tube(m.brass,10.236,1.318,d,10.235,1.129,d+.078*side,.011);
     bead(m.ochre,10.235,1.104,d+.078*side,.028,.053,.028);
   }
+  const pleat=new T.InstancedMesh(geometries.drape,m.drape,2);
+  const ringsOnRod=new T.InstancedMesh(geometries.disc,m.brass,14);
+  pleat.name='Oblò · tende';
+  moving.add(pleat,ringsOnRod);
+  const temp=new T.Object3D();
+  const drawCurtains=slide(port,.69,p=>{
+    const width=.576+.787*p;
+    for(let i=0;i<2;i++){
+      const s=i*2-1,center=z+portZ+s*(1.226-width/2);
+      temp.position.set(10.447+s*.012*p,y+1.667,center);
+      temp.rotation.y=-pi/2;
+      temp.scale.set(width,2.293,1.28-.68*p);temp.updateMatrix();
+      pleat.setMatrixAt(i,temp.matrix);
+      temp.rotation.y=0;
+      temp.scale.set(.023,.061,.023);
+      for(let j=-3;j<=3;j++){
+        temp.position.set(10.48,y+2.817,center+j*.152*width);temp.updateMatrix();
+        ringsOnRod.setMatrixAt(i*7+j+3,temp.matrix);
+      }
+    }
+    for(const mesh of [pleat,ringsOnRod]){
+      mesh.instanceMatrix.needsUpdate=true;
+      mesh.computeBoundingSphere();
+    }
+  });
 
   // Bedside lockers with inset drawers, brass finger pulls and plinths.
   for(const x of [6.12,8.74]){
@@ -157,8 +270,9 @@ export function furnish353({root,m,I,box,rod,texture,light,vase,geometries,colli
       tube(m.brass,x-.084,h,-.457,x+.084,h,-.457,.012);
     }
   }
-  anchor('lamp',6.12,1.36,-.82);
-  const lamp=new T.PointLight(0xffba6d,1.06,3.67,1.7);
+  const bedside=anchor('lamp',6.12,1.36,-.82);
+  hit(bedside,6.12,1.218,-.82,.544,.768,.544);
+  const lamp=new T.PointLight(0xffba6d,2.72,4.6,1.7);
   lamp.name='Cabina 353 · lettura';
   lamp.position.set(6.12,y+1.286,z-.812);
   root.add(lamp);
@@ -185,12 +299,26 @@ export function furnish353({root,m,I,box,rod,texture,light,vase,geometries,colli
   for(const [h,r]of[[1.194,.251],[1.518,.153]]){
     I('linenRim',m.brass,6.12,y+h,z-.82,r,r,r,-pi/2);
   }
-  tube(m.brass,6.269,1.26,-.791,6.269,1.094,-.791,.004);
-  bead(m.brass,6.269,1.088,-.791,.012,.022,.012);
+  const chain=part(moving,geometries.cylinder,m.brass,6.269,y+1.177,z-.791,.005,.166,.005);
+  const pull=part(moving,geometries.sphere,m.brass,6.269,y+1.088,z-.791,.018,.027,.018);
+  let switching=0;
+  bedside.pull=()=>{if(!reduced)switching=.32};
+  const glowMap=texture(96,96,q=>{
+    const g=q.createRadialGradient(48,48,0,48,48,48);
+    g.addColorStop(0,'rgba(255,225,161,.48)');
+    g.addColorStop(.32,'rgba(255,181,76,.22)');
+    g.addColorStop(1,'rgba(255,155,45,0)');
+    q.fillStyle=g;q.fillRect(0,0,96,96);
+  });
+  const glow=new T.Sprite(new T.SpriteMaterial({
+    map:glowMap,transparent:true,blending:T.AdditiveBlending,depthWrite:false
+  }));
+  glow.position.set(6.12,y+1.363,z-.82);glow.scale.setScalar(1.43);moving.add(glow);
   function setLamp(on){
-    lamp.intensity=on?1.06:0;
-    shade.emissiveIntensity=on?1.02:0;
-    shade.color.setHex(on?0xffebc8:0xae9878);
+    glow.visible=on;
+    lamp.intensity=on?2.72:0;
+    shade.emissiveIntensity=on?1.65:0;
+    shade.color.setHex(on?0xffebc8:0x8a745a);
   }
   setLamp(true);
 
@@ -203,7 +331,14 @@ export function furnish353({root,m,I,box,rod,texture,light,vase,geometries,colli
     q.fillStyle='#f27839';q.fillRect(267,1,5,90);
   });
   const rx=8.74,rd=-.819;
-  anchor('radio',rx,1.07,-.665);
+  const receiver=anchor('radio',rx,1.07,-.665);
+  hit(receiver,rx,1.055,rd,.666,.388,.364);
+  const pilot=new T.MeshBasicMaterial({color:0x633220});
+  bead(pilot,rx+.267,1.157,rd+.158,.013,.013,.011);
+  receiver.power=on=>{
+    pilot.color.setHex(on?0xff9449:0x633220);
+    dial.color.setHex(on?0xffefb6:0xafa9a6);
+  };
   for(const dx of [-.191,.191])panel(m.rosewood,rx+dx,.874,rd,.091,.059,.18);
   curved(m.leather,rx,1.054,rd,.621,.332,.241);
   curved(m.porcelain,rx,1.054,rd+.044,.604,.321,.202);
@@ -291,7 +426,8 @@ export function furnish353({root,m,I,box,rod,texture,light,vase,geometries,colli
 
   // A flared dress in the open side of the wardrobe. Elliptical sewn rings
   // give it pleats and a gathered waist, with an inset neck and cap sleeves.
-  anchor('wardrobe',10.07,1.31,2.76);
+  const wardrobe=anchor('wardrobe',10.07,1.31,2.76);
+  hit(wardrobe,10.07,1.13,2.969,1.15,2.22,.8);
   obstacle(10.068,3,1.15,.75,2.24);
   panel(m.leather,10.068,1.113,3.36,1.15,2.217,.047);
   for(const x of [9.529,10.607])panel(m.rosewood,x,1.115,3,.073,2.224,.75);
@@ -341,7 +477,8 @@ export function furnish353({root,m,I,box,rod,texture,light,vase,geometries,colli
   for(let i=0;i<3;i++)curved([m.aqua,m.linen,m.coral][i],10.166,.189+i*.083,2.968,.583,.081,.431);
   // Brass framed oval looking glass. Broad directional highlights model the
   // brushed edge and the portlight reflected in the silver backing.
-  anchor('vanity',7.34,1.33,3.96);
+  const vanity=anchor('vanity',7.34,1.15,3.862);
+  hit(vanity,7.34,1.12,3.862,.922,.37,.362);
   obstacle(7.34,3.992,2.108,.642,.88);
   curved(m.rosewood,7.34,.807,3.992,2.108,.126,.65);
   curved(m.marble,7.34,.888,3.992,2.12,.051,.656);
@@ -403,14 +540,48 @@ export function furnish353({root,m,I,box,rod,texture,light,vase,geometries,colli
     panel(m.brass,x,base+.11,d-[.082,.101,.062][i],.046,.012,.005);
   }
   function setPerfume(index){highlights.forEach((a,i)=>{a.emissiveIntensity=i===index?1.13:0;});}
+  const mist=new T.InstancedMesh(geometries.sphere,new T.MeshBasicMaterial({
+    color:0xf8c799,transparent:true,opacity:.74,depthWrite:false
+  }),24);
+  mist.name='Toeletta · profumo';mist.visible=false;mist.frustumCulled=false;moving.add(mist);
+  let age=1;
+  vanity.spritz=i=>{
+    if(reduced)return;
+    age=0;
+    mist.position.set(7.609-i*.269,y+1.274,z+3.815);
+    mist.material.color.setHex([0xffb6b7,0xffd268,0x9befef][i]);
+    mist.visible=true;
+  };
+  function updateMist(dt){
+    if(age>=1)return;
+    age=Math.min(1,age+dt);
+    mist.material.opacity=.87*(1-age*age);mist.visible=age<1;
+    for(let j=0;j<mist.count;j++){
+      const a=j*2.4,r=(.04+.2*(j%11)/10)*age;
+      temp.scale.setScalar((.006+.003*(j%4))*(1+.43*age));
+      temp.position.set(Math.sin(a)*r,age*(.5+.22*Math.cos(a)),Math.cos(a)*r-.24*age);
+      temp.updateMatrix();mist.setMatrixAt(j,temp.matrix);
+    }
+    mist.instanceMatrix.needsUpdate=true;
+  }
   vase(8.12,y+.914,z+3.918);
   for(const h of [.967,1.064])curved(m.linen,6.647,h,3.978,.467,.095,.36);
   column(m.brass,6.666,1.119,3.933,.104,.022);
   column(m.coral,6.666,1.144,3.933,.098,.034);
 
-  function update(camera){
+  function update(camera,dt=1/30){
     const eye=camera?.position;
     surround.visible=!eye||(eye.x<11.35&&eye.y<8&&Math.abs(eye.z-z)<12);
+    moving.visible=!eye||(eye.x>-3&&eye.x<11.35&&Math.abs(eye.y-y-1.68)<1.9&&Math.abs(eye.z-z)<10);
+    if(!moving.visible)dt=1;
+    moveLid(dt);drawCurtains(dt);updateMist(dt);
+    if(switching>0){
+      switching=Math.max(0,switching-dt);
+      const delta=.08*Math.sin(pi*switching/.32);
+      chain.scale.y=.166+delta;
+      chain.position.y=y+1.177-delta/2;
+      pull.position.y=y+1.088-delta;
+    }
   }
   return {objects,setLamp,setOutfit,setPerfume,setLuggageName,update};
 }
