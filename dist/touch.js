@@ -46,14 +46,27 @@ const icons={
   seat:'M5 17v-3q0-3 3-3v-5h12v5q3 0 3 3v3H5Zm3 1v5m12-5v5M8 11h12',
   menu:'M14 8Q9 4 3 6v16q6-2 11 2 5-4 11-2V6q-6-2-11 2v16M7 10h3m8 0h3M7 14h3m8 0h3',
   cup:'M4 12h15v3q0 7-7 7h-1q-7 0-7-7Zm15 1q7-1 5 3t-6 2M3 25h20M9 9Q6 6 9 3m5 6q-3-3 0-6',
-  game:'M4 4h20v20H4ZM9 9h1m8 0h1m-5 5h1m-6 5h1m8 0h1',
+  tombola:'M3 6h22v16H3ZM3 14h22M10 6v16M18 6v16M6 10h1m7 8h1m6-8h1',
+  shuffle:'M5 23 14 4l9 19ZM9 15h10m-12 4h14M20 11l5-7M25 18a2 2 0 1 0 0-4 2 2 0 1 0 0 4',
+  scopa:'M13 9h11v16H13ZM10 19l-4 1L2 5l11-3 1 4M16 17l2.5-4 2.5 4-2.5 4Z',
+  tennis:'M16 3a7 8 40 1 0 6 12c6-6 2-14-6-12ZM10 13v5h5M10 18l-7 7m1 0 4-4M23 20a2.5 2.5 0 1 0 .01 5A2.5 2.5 0 0 0 23 20',
+  crossword:'M3 3h22v22H3ZM10 3v22M18 3v22M3 10h22M3 18h22M3 3l7 7M3 10l7-7m8 15 7 7m-7 0 7-7',
+  ricordi:'M4 4h20v20H4ZM4 19l6-7 5 5 3-3 6 6M17 8a1.8 1.8 0 1 0 .01 3.6A1.8 1.8 0 0 0 17 8',
+  dressup:'M3 14c-4-6 4-10 11-10s15 4 11 10l-2 6H5ZM5 20q2 8 9 2 7 6 9-2M4 15h20M14 7v5m-3-2q3 5 6 0',
+  ticket:'M3 6h22v6a3 3 0 0 0 0 6v5H3v-5a3 3 0 0 0 0-6ZM10 7v2m0 4v2m0 4v2M14 12h7m-7 4h4',
+  pond:'M3 13q5 4 11 0c-7-13 10-14 9-5l3 2-4 2c6 14-20 14-19 1ZM19 7h.4M8 17q5 4 8 0M3 25h22',
+  drink:'M3 8h22L14 19ZM9 13h10M14 19v6M8 25h12M14 12 20 3h5',
+  flowers:'M14 16C4 18 1 9 8 8C6 1 15 1 15 7C22 0 28 10 21 12Q24 19 14 16ZM14 11a2 2 0 1 0 .1 0M14 16v10M14 24q-1-5-9-5 1 6 9 5ZM14 24q1-5 9-5-1 6-9 5Z',
+  wheel:'M5 14a9 9 0 1 0 18 0 9 9 0 1 0-18 0ZM14 2v24M2 14h24M6 6l16 16M22 6 6 22M11 14a3 3 0 1 0 6 0 3 3 0 1 0-6 0',
+  chart:'M3 5l7-2 8 3 7-2v19l-7 2-8-3-7 2ZM10 3v19M18 6v19M6 18q5-10 9-5l6-5',
+  telegraph:'M4 21a12 12 0 0 1 20-13L14 18ZM4 21h20M14 18l7-14m-2 0q2-3 4 0t-4 0M8 11l2 2m3-6 1 3',
   markers:'M14 2v5m0 14v5M2 14h5m14 0h5M4 14a10 10 0 1 1 20 0a10 10 0 1 1-20 0m8 0a2 2 0 1 0 4 0a2 2 0 1 0-4 0',
   piano:'M10 20V7l12-3v13M10 20q0 5-6 4t0-5l6-2m12 0q0 5-6 4t0-5l6-2',
   play:'M7 4l17 10L7 24Z',
   sun:'M7 14a7 7 0 1 1 14 0a7 7 0 1 1-14 0M14 2v2m0 20v2M2 14h2m20 0h2M5 5l2 2m14 14 2 2M5 23l2-2M21 7l2-2'
 };
 function glyph(id){
-  const key=id==='coffee'||id==='drink'?'cup':['paper','menu','album'].includes(id)?'menu':id==='cinema'?'play':gameIds.includes(id)?'game':id;
+  const key=id==='coffee'?'cup':['paper','menu','album'].includes(id)?'menu':id==='cinema'?'play':id;
   const g=node('span','touch-glyph');
   g.innerHTML='<svg aria-hidden="true" viewBox="0 0 28 28"><path d="'+(icons[key]||icons.sun)+'"/></svg>';return g;
 }
@@ -140,9 +153,8 @@ export function touchDeck({ship,camera,player,zone,suite,visitSuite,views,openPa
     if(id==='menu'){
       const room=item?.room||inDining||'dining';
       head(id,L('At the table','A tavola'),nameOf(room));
-      serveTable(panel,room,{guest});return;
-    }
-    if(gameIds.includes(id)){
+      serveTable(panel,room,{guest});
+    }else if(gameIds.includes(id)){
       head(id,text('games'));
       if(id==='tennis')dispose=playTennis(panel);
       else dispose=mountDiversion(panel,id,{it:italian,free:true,sound:foley.play,finish:closePanel});

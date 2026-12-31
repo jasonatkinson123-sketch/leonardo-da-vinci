@@ -1,4 +1,4 @@
-import {touchDeck} from './touch.js';
+import {touchDeck} from './touch.js?v=touch2';
 import {createCompany,shipHour} from './company.js?v=touch1';
 import {installEncounters} from './on-deck.js?v=touch1';
 let company,encounters,touch;
@@ -401,9 +401,9 @@ function wireControls(){
   $('walkCue').textContent=L('Drag to walk','Trascina per camminare');
   $('orientationNote').hidden=!coarse;
   $('walkTitle').textContent=L('Walk the ship','Passeggia sulla nave');
-  $('walkHint').textContent=L('Explore freely, without games','Esplora in libertà, senza giochi');
+  $('walkHint').textContent=L('Explore freely. Tap objects as you go.','Esplora in libertà. Tocca gli oggetti.');
   $('activitiesTitle').textContent=$('activityTitle').textContent=L('Activities & games','Attività e giochi');
-  $('activitiesHint').textContent=L('Guided crossing, quiz and photos','Traversata guidata, quiz e foto');
+  $('activitiesHint').textContent=L('Tombola, quiz and guided crossing','Tombola, quiz e traversata guidata');
   $('goHome').title=$('panelHome').title=L('Main menu','Menu principale');
   $('backHome').textContent='← '+L('Main menu','Menu principale');
   $('panelHome').textContent='Menu';
